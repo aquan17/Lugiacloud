@@ -78,7 +78,7 @@ const estimatedBonus = computed(() => {
                         <input
                             v-model.number="form.amount"
                             type="number"
-                            min="10000"
+                            min="5000"
                             step="1000"
                             required
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base font-mono-num font-extrabold text-[#0B1437] focus:outline-none focus:border-[#1D6AE5] focus:ring-1 focus:ring-[#1D6AE5]"

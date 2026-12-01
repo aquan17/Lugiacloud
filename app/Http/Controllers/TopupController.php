@@ -55,9 +55,9 @@ class TopupController extends Controller
         ]);
 
         $request->validate([
-            'amount' => 'required|integer|min:10000|max:50000000',
+            'amount' => 'required|integer|min:5000|max:50000000',
         ], [
-            'amount.min' => 'Số tiền nạp tối thiểu là 10.000đ.',
+            'amount.min' => 'Số tiền nạp tối thiểu là 5.000đ.',
             'amount.max' => 'Số tiền nạp tối đa mỗi giao dịch là 50.000.000đ.',
         ]);
 
