@@ -44,8 +44,23 @@ function submitSearch() {
                     <div v-for="u in users.data" :key="`m-${u.id}`" class="p-4 space-y-3 bg-white">
                         <div class="flex items-start justify-between gap-2.5">
                             <Link :href="`/admin/users/${u.id}`" class="group min-w-0 block">
-                                <div class="font-extrabold text-[13px] text-[#0B1437] group-hover:text-[#1D6AE5] truncate transition-colors">{{ u.name }}</div>
+                                <div class="font-extrabold text-[13px] text-[#0B1437] group-hover:text-[#1D6AE5] truncate transition-colors">
+                                    #{{ u.id }} · {{ u.name }}
+                                </div>
                                 <div class="text-[11px] font-mono font-medium text-slate-500 truncate mt-0.5">{{ u.email }}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10.5px]">
+                                    <span v-if="u.phone" class="font-mono font-semibold text-slate-600">{{ u.phone }}</span>
+                                    <span
+                                        class="px-1.5 py-0.5 rounded font-bold border"
+                                        :class="
+                                            u.email_verified
+                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                                        "
+                                    >
+                                        {{ u.email_verified ? 'Đã xác thực' : 'Chưa xác thực' }}
+                                    </span>
+                                </div>
                             </Link>
                             <span
                                 class="px-2 py-0.5 rounded-md text-[11px] font-bold border shrink-0"
@@ -111,8 +126,23 @@ function submitSearch() {
                             <tr v-for="u in users.data" :key="u.id" class="hover:bg-slate-50/70 transition">
                                 <td class="py-3.5 px-4">
                                     <Link :href="`/admin/users/${u.id}`" class="group block">
-                                        <div class="font-bold text-[#0B1437] group-hover:text-[#1D6AE5] transition-colors">{{ u.name }}</div>
-                                        <div class="text-xs font-mono font-medium text-slate-600 group-hover:text-[#1D6AE5] transition-colors mt-0.5">{{ u.email }}</div>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-mono text-[11px] text-slate-400">#{{ u.id }}</span>
+                                            <span class="font-bold text-[#0B1437] group-hover:text-[#1D6AE5] transition-colors">{{ u.name }}</span>
+                                            <span
+                                                class="px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                                                :class="
+                                                    u.email_verified
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        : 'bg-rose-50 text-rose-700 border-rose-200'
+                                                "
+                                            >
+                                                {{ u.email_verified ? 'Verified' : 'Chưa xác thực' }}
+                                            </span>
+                                        </div>
+                                        <div class="text-xs font-mono font-medium text-slate-600 group-hover:text-[#1D6AE5] transition-colors mt-0.5">
+                                            {{ u.email }}<span v-if="u.phone" class="text-slate-400"> · {{ u.phone }}</span>
+                                        </div>
                                     </Link>
                                 </td>
                                 <td class="py-3.5 px-4">

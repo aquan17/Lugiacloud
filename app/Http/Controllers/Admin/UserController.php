@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Constants\UserRole;
 use App\Http\Controllers\Controller;
+use App\Models\Coupon;
 use App\Models\TopupRequest;
+use App\Models\Transaction;
 use App\Models\User;
+use App\Models\UserVoucher;
 use App\Services\PromotionEngine;
 use App\Services\WalletService;
+use App\Services\WelcomeOfferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use RuntimeException;
 
@@ -33,6 +38,8 @@ class UserController extends Controller
                 'id' => $u->id,
                 'name' => $u->name,
                 'email' => $u->email,
+                'email_verified' => !is_null($u->email_verified_at),
+                'email_verified_at' => $u->email_verified_at?->format('d/m/Y H:i'),
                 'phone' => $u->phone,
                 'balance' => (int) $u->balance,
                 'role' => (int) $u->is_admin,
@@ -89,19 +96,29 @@ class UserController extends Controller
         return response()->json(['users' => $users]);
     }
 
-    public function show(User $user)
+    public function show(User $user, WelcomeOfferService $welcomeOffer)
     {
+        $user->load('referrer:id,name,email');
+
+        $vpsTotalCount = $user->vpsInstances()->count();
+        $proxyTotalCount = $user->proxyInstances()->count();
+        $dedicatedTotalCount = $user->dedicatedServers()->count();
+        $referralsCount = $user->referrals()->count();
+
         $vpsInstances = $user->vpsInstances()->latest()->take(25)->get()->map(fn ($v) => [
             'id' => $v->id,
             'label' => $v->label,
+            'plan_id' => $v->plan_id,
             'public_ip' => $v->public_ip,
             'specs' => "{$v->cpu}C / {$v->ram}GB / {$v->disk}GB",
-            'status' => $v->status,
+            'status' => $v->displayStatus(),
+            'paid_amount' => (int) $v->paid_amount,
             'expires_at' => $v->expires_at?->format('d/m/Y H:i'),
         ]);
 
         $proxies = $user->proxyInstances()->latest()->take(25)->get()->map(fn ($p) => [
             'id' => $p->id,
+            'title' => $p->title ?: ('Proxy #' . $p->id),
             'endpoint' => $p->ip ? "{$p->ip}:{$p->port}" : 'Đang cấp phát',
             'type_proxy' => $p->type_proxy,
             'status' => $p->status,
@@ -120,24 +137,164 @@ class UserController extends Controller
             'created_at' => $t->created_at?->format('d/m/Y H:i'),
         ]);
 
+        $totalTopup = (int) Transaction::where('user_id', $user->id)
+            ->whereIn('type', ['topup', 'deposit', 'topup_bonus', 'admin_add'])
+            ->where('status', '!=', 'refunded')
+            ->sum('amount');
+
+        $totalSpent = (int) Transaction::where('user_id', $user->id)
+            ->whereIn('type', ['buy', 'buy_vps', 'buy_proxy', 'buy_server', 'renew', 'renew_proxy', 'renew_server', 'upgrade', 'change_ip'])
+            ->where('status', '!=', 'refunded')
+            ->sum('amount');
+
+        $vouchers = collect();
+        $welcomeCfg = $welcomeOffer->getConfig();
+        $hasWelcomeRow = false;
+        if (Schema::hasTable('user_vouchers')) {
+            $vouchers = UserVoucher::with('coupon')
+                ->where('user_id', $user->id)
+                ->orderByDesc('id')
+                ->get()
+                ->map(function (UserVoucher $uv) use ($welcomeCfg, &$hasWelcomeRow) {
+                    $c = $uv->coupon;
+                    $isWelcome = (bool) ($c?->first_order_only) || ($c && strtoupper($c->code) === $welcomeCfg['code']);
+                    if ($isWelcome) {
+                        $hasWelcomeRow = true;
+                    }
+                    $isUsedOrRevoked = $uv->used_at !== null;
+                    $isExpired = !$isUsedOrRevoked && (
+                        ($uv->expires_at && $uv->expires_at->isPast()) ||
+                        ($c && $c->ends_at && $c->ends_at->isPast()) ||
+                        ($c && !$c->is_active)
+                    );
+                    $discountLabel = $c
+                        ? ($c->discount_type === 'percent'
+                            ? "-{$c->discount_value}%" . ($c->max_discount_amount ? ' (tối đa ' . number_format($c->max_discount_amount, 0, ',', '.') . 'đ)' : '')
+                            : '-' . number_format($c->discount_value, 0, ',', '.') . 'đ')
+                        : '—';
+
+                    return [
+                        'id' => $uv->id,
+                        'coupon_id' => $uv->coupon_id,
+                        'code' => $c?->code ?? ('#' . $uv->coupon_id),
+                        'description' => $c?->description ?? '',
+                        'discount_label' => $discountLabel,
+                        'is_welcome' => $isWelcome,
+                        'is_used' => $isUsedOrRevoked,
+                        'is_expired' => $isExpired,
+                        'is_usable' => !$isUsedOrRevoked && !$isExpired,
+                        'claimed_at' => $uv->claimed_at?->format('d/m/Y H:i'),
+                        'expires_at' => ($uv->expires_at ?? $c?->ends_at)?->format('d/m/Y H:i'),
+                        'used_at' => $uv->used_at?->format('d/m/Y H:i'),
+                    ];
+                });
+        }
+
+        // Trường hợp user mới tạo chưa có bản ghi UserVoucher nhưng vẫn có thể nhập tay WELCOME10 trong 7 ngày đầu
+        $canManuallyUseWelcome = false;
+        if (
+            !$hasWelcomeRow &&
+            !empty($welcomeCfg['enabled']) &&
+            !$welcomeOffer->hasCompletedServiceOrder($user) &&
+            (!$user->created_at || !$user->created_at->copy()->addDays($welcomeCfg['valid_days'])->isPast())
+        ) {
+            $canManuallyUseWelcome = true;
+        }
+
         return Inertia::render('Admin/Users/Show', [
             'member' => [
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
+                'email_verified' => !is_null($user->email_verified_at),
+                'email_verified_at' => $user->email_verified_at?->format('d/m/Y H:i'),
                 'phone' => $user->phone,
                 'balance' => (int) $user->balance,
+                'total_topup' => $totalTopup,
+                'total_spent' => $totalSpent,
                 'role' => (int) $user->is_admin,
                 'role_label' => $user->roleLabel(),
                 'discount_percent' => (int) $user->discount_percent,
                 'proxy_discount_percent' => (int) $user->proxy_discount_percent,
                 'ref_code' => $user->ref_code,
+                'referrer' => $user->referrer ? [
+                    'id' => $user->referrer->id,
+                    'name' => $user->referrer->name,
+                    'email' => $user->referrer->email,
+                ] : null,
+                'referrals_count' => $referralsCount,
+                'vps_total_count' => $vpsTotalCount,
+                'proxy_total_count' => $proxyTotalCount,
+                'dedicated_total_count' => $dedicatedTotalCount,
+                'has_api_key' => !empty($user->api_key),
+                'webhook_url' => $user->webhook_url,
                 'created_at' => $user->created_at?->format('d/m/Y H:i'),
+            ],
+            'vouchers' => $vouchers->values()->all(),
+            'welcomeGuard' => [
+                'code' => $welcomeCfg['code'],
+                'percent' => $welcomeCfg['percent'],
+                'can_manually_use_without_row' => $canManuallyUseWelcome,
             ],
             'vpsInstances' => $vpsInstances,
             'proxies' => $proxies,
             'transactions' => $transactions,
         ]);
+    }
+
+    public function verifyEmail(User $user)
+    {
+        if (!is_null($user->email_verified_at)) {
+            return back()->with('info', "Email {$user->email} đã được xác thực trước đó.");
+        }
+
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        return back()->with('success', "Đã xác thực email thủ công cho tài khoản {$user->email}.");
+    }
+
+    public function revokeVoucher(User $user, UserVoucher $userVoucher, WelcomeOfferService $welcomeOffer)
+    {
+        if ((int) $userVoucher->user_id !== (int) $user->id) {
+            abort(404);
+        }
+
+        $code = $userVoucher->coupon?->code ?? ('#' . $userVoucher->coupon_id);
+        $userVoucher->update([
+            'used_at' => now(),
+            'expires_at' => now()->subMinute(),
+        ]);
+        $welcomeOffer->forgetUserCache((int) $user->id);
+
+        return back()->with('success', "Đã thu hồi và vô hiệu hóa mã {$code} khỏi tài khoản {$user->email}.");
+    }
+
+    public function revokeWelcomeOffer(User $user, WelcomeOfferService $welcomeOffer)
+    {
+        if (!Schema::hasTable('user_vouchers')) {
+            return back()->with('error', 'Bảng ví voucher chưa được khởi tạo.');
+        }
+
+        $coupon = $welcomeOffer->syncWelcomeCoupon();
+        if (!$coupon) {
+            return back()->with('error', 'Không tìm thấy cấu hình voucher thành viên mới.');
+        }
+
+        UserVoucher::updateOrCreate(
+            [
+                'user_id' => $user->id,
+                'coupon_id' => $coupon->id,
+            ],
+            [
+                'claimed_at' => now(),
+                'used_at' => now(),
+                'expires_at' => now()->subMinute(),
+            ]
+        );
+
+        $welcomeOffer->forgetUserCache((int) $user->id);
+
+        return back()->with('success', "Đã chặn và thu hồi ưu đãi thành viên mới ({$coupon->code}) cho {$user->email}.");
     }
 
     public function adjustBalance(Request $request, User $user, WalletService $wallet)

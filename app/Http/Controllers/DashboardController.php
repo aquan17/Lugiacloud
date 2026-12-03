@@ -252,26 +252,35 @@ class DashboardController extends Controller
         $osMeta = $images[$vps->provider_os_id] ?? null;
         $osLabel = $osMeta['label'] ?? ($vps->provider_payload['os'] ?? 'Ubuntu / Linux');
 
+        $addonRates = $pricing->getAddonRates();
         $renewQuotes = [];
         if ($plan) {
             $addonCpu = max(0, (int) $vps->cpu - (int) $plan['cores']);
             $addonRam = max(0, (int) $vps->ram - (int) $plan['ram']);
             $addonDisk = max(0, (int) $vps->disk - (int) $plan['disk']);
+            $baseMonthlyFull = (int) ($plan['list_price_per_month'] ?? $plan['price_per_month'] ?? 0)
+                + ($addonCpu * (int) ($addonRates['cpu_monthly'] ?? 25000))
+                + ($addonRam * (int) ($addonRates['ram_monthly'] ?? 25000))
+                + ((int) ($addonDisk / 10) * (int) ($addonRates['disk_10gb_monthly'] ?? 15000));
 
             foreach (config('cloudsunny.billing_cycles', []) as $cycleKey => $cycleMeta) {
+                $months = max(1, (int) ($cycleMeta['months'] ?? 1));
                 $q = $pricing->quoteCycleForPlan($plan, $cycleKey, $user, $addonCpu, $addonRam, $addonDisk, true);
+                $originalPrice = max($q['list_price'], $baseMonthlyFull * $months);
                 $renewQuotes[$cycleKey] = [
                     'label' => $cycleMeta['label'] ?? $cycleKey,
-                    'months' => (int) ($cycleMeta['months'] ?? 1),
+                    'months' => $months,
+                    'cycle_discount_percent' => (int) ($cycleMeta['discount_percent'] ?? 0),
+                    'original_price' => $originalPrice,
                     'list_price' => $q['list_price'],
                     'final_price' => $q['final_price'],
+                    'monthly_equivalent' => (int) round($q['final_price'] / $months),
                     'discount_amount' => $q['discount_amount'],
+                    'user_discount_percent' => (int) ($q['user_discount_percent'] ?? 0),
                     'campaign' => $q['campaign'],
                 ];
             }
         }
-
-        $addonRates = $pricing->getAddonRates();
         $daysLeft = $vps->expires_at ? max(1, (int) now()->diffInDays($vps->expires_at, false)) : 30;
         $daysUntilExpiry = $vps->expires_at
             ? (int) now()->startOfDay()->diffInDays($vps->expires_at->copy()->startOfDay(), false)

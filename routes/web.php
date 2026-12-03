@@ -258,6 +258,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/users/{user}/balance', [AdminUserController::class, 'adjustBalance'])->name('users.balance');
     Route::post('/users/{user}/discount', [AdminUserController::class, 'updateDiscount'])->name('users.discount');
     Route::post('/users/{user}/toggle-admin', [AdminUserController::class, 'toggleAdmin'])->name('users.toggle-admin');
+    Route::post('/users/{user}/verify-email', [AdminUserController::class, 'verifyEmail'])->name('users.verify-email');
+    Route::post('/users/{user}/vouchers/{userVoucher}/revoke', [AdminUserController::class, 'revokeVoucher'])->name('users.vouchers.revoke');
+    Route::post('/users/{user}/revoke-welcome', [AdminUserController::class, 'revokeWelcomeOffer'])->name('users.revoke-welcome');
     Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/topups', [AdminUserController::class, 'topups'])->name('topups.index');

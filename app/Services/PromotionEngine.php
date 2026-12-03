@@ -478,6 +478,9 @@ class PromotionEngine
             $uv = Schema::hasTable('user_vouchers')
                 ? UserVoucher::where('user_id', $user->id)->where('coupon_id', $coupon->id)->first()
                 : null;
+            if ($uv && $uv->used_at !== null) {
+                return ['valid' => false, 'message' => 'Ưu đãi thành viên mới của bạn đã được sử dụng hoặc đã bị thu hồi.', 'discount_amount' => 0, 'model' => null];
+            }
             if ($uv && $uv->expires_at && $uv->expires_at->isPast()) {
                 return ['valid' => false, 'message' => 'Ưu đãi thành viên mới của bạn đã hết hạn sử dụng.', 'discount_amount' => 0, 'model' => null];
             }
@@ -489,6 +492,9 @@ class PromotionEngine
             }
         } elseif ($user && Schema::hasTable('user_vouchers')) {
             $uv = UserVoucher::where('user_id', $user->id)->where('coupon_id', $coupon->id)->first();
+            if ($uv && $uv->used_at !== null && $coupon->max_uses_per_user <= 1) {
+                return ['valid' => false, 'message' => 'Mã ưu đãi trong ví của bạn đã được sử dụng hoặc đã bị thu hồi.', 'discount_amount' => 0, 'model' => null];
+            }
             if ($uv && $uv->expires_at && $uv->expires_at->isPast()) {
                 return ['valid' => false, 'message' => 'Mã ưu đãi trong ví của bạn đã hết hạn sử dụng.', 'discount_amount' => 0, 'model' => null];
             }

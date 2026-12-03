@@ -1080,16 +1080,47 @@ async function submitUpgrade() {
                                     :key="key"
                                     type="button"
                                     @click="renewForm.billing_cycle = String(key)"
-                                    class="p-3 rounded-xl border text-left transition-all cursor-pointer"
+                                    class="p-3 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-1"
                                     :class="
                                         renewForm.billing_cycle === key
                                             ? 'border-[#1D6AE5] bg-blue-50/50 ring-1 ring-[#1D6AE5]'
                                             : 'border-slate-200 hover:border-slate-300'
                                     "
                                 >
-                                    <div class="text-xs font-bold text-slate-700">{{ q.label }}</div>
-                                    <div class="font-mono-num text-[14.5px] font-extrabold text-[#0B1437] mt-0.5">
-                                        {{ formatVnd(q.final_price) }}
+                                    <div class="flex items-center justify-between gap-1.5">
+                                        <span class="text-xs font-bold text-slate-700">{{ q.label }}</span>
+                                        <span
+                                            v-if="q.cycle_discount_percent > 0"
+                                            class="px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 font-mono-num text-[10px] font-extrabold leading-none shrink-0"
+                                        >
+                                            -{{ q.cycle_discount_percent }}%
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <div class="flex flex-wrap items-baseline gap-1.5">
+                                            <span class="font-mono-num text-[14.5px] font-extrabold text-[#0B1437]">
+                                                {{ formatVnd(q.final_price) }}
+                                            </span>
+                                            <span
+                                                v-if="q.original_price && q.original_price > q.final_price"
+                                                class="font-mono-num text-[11px] font-medium text-slate-400 line-through"
+                                            >
+                                                {{ formatVnd(q.original_price) }}
+                                            </span>
+                                        </div>
+                                        <div v-if="q.months > 1 && q.monthly_equivalent" class="text-[10.5px] font-mono-num text-slate-500 mt-0.5">
+                                            ≈ {{ formatVnd(q.monthly_equivalent) }}/tháng
+                                        </div>
+                                        <div v-if="q.campaign?.badge_text" class="mt-1">
+                                            <span class="inline-block px-1.5 py-0.5 rounded bg-blue-600/10 text-[#1D6AE5] text-[10px] font-bold">
+                                                {{ q.campaign.badge_text }}
+                                            </span>
+                                        </div>
+                                        <div v-else-if="q.user_discount_percent > 0" class="mt-1">
+                                            <span class="inline-block px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                                                VIP -{{ q.user_discount_percent }}%
+                                            </span>
+                                        </div>
                                     </div>
                                 </button>
                             </div>
