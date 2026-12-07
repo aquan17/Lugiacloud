@@ -245,6 +245,7 @@ class ProxyController extends Controller
                 'expires_at' => $proxy->expires_at?->format('d/m/Y H:i'),
                 'created_at' => $proxy->created_at?->format('d/m/Y H:i'),
             ],
+            'claimedVouchers' => app(\App\Services\FlashSaleService::class)->getUserClaimedVouchers($user, 'proxy', true),
         ]);
     }
 
@@ -287,7 +288,8 @@ class ProxyController extends Controller
         ProxyInstance $proxy,
         CloudSunnyApiService $api,
         CloudSunnyProxyPricingService $pricing,
-        WalletService $wallet
+        WalletService $wallet,
+        \App\Services\PromotionEngine $promotions
     ) {
         if ($proxy->user_id !== Auth::id()) {
             abort(403);
@@ -310,13 +312,24 @@ class ProxyController extends Controller
         $allowedCycles = config('cloudsunny.proxy_billing_cycles', ['monthly', 'twomonthly', 'quarterly', 'semi_annually', 'annually']);
         $validated = $request->validate([
             'billing_cycle' => 'nullable|in:' . implode(',', $allowedCycles),
+            'coupon_code' => 'nullable|string|max:48',
+            'expected_total' => 'nullable|integer|min:0',
         ]);
         $cycle = $validated['billing_cycle'] ?? 'monthly';
+        $couponCode = $validated['coupon_code'] ?? null;
 
-        $quote = $pricing->quoteProxyOrder($product, 1, $cycle, $user, true);
+        $quote = $pricing->quoteProxyOrder($product, 1, $cycle, $user, true, $couponCode);
+        if (!empty($couponCode) && isset($quote['coupon']) && !$quote['coupon']['valid']) {
+            return back()->with('error', $quote['coupon']['message']);
+        }
+
         $pricePerCycle = $quote['final_price'];
         $providerCost = $quote['provider_cost'];
         $months = (int) (config("cloudsunny.billing_cycles.{$cycle}.months") ?? 1);
+
+        if ($request->filled('expected_total') && (int) $request->input('expected_total') !== (int) $pricePerCycle) {
+            return back()->with('error', 'Phí gia hạn theo mã/chu kỳ mới là ' . number_format($pricePerCycle, 0, ',', '.') . 'đ. Vui lòng kiểm tra lại và xác nhận.');
+        }
 
         if ($user->balance < $pricePerCycle) {
             return back()->with('error', 'Số dư ví không đủ để gia hạn (' . number_format($pricePerCycle, 0, ',', '.') . 'đ).');
@@ -324,14 +337,21 @@ class ProxyController extends Controller
 
         $transaction = null;
         try {
+            $appliedCoupon = ($quote['coupon']['valid'] ?? false) ? $quote['coupon']['code'] : null;
+
             $transaction = $wallet->debit($user, $pricePerCycle, [
                 'proxy_instance_id' => $proxy->id,
                 'campaign_id' => $quote['campaign']['id'] ?? null,
+                'coupon_code' => $appliedCoupon,
                 'type' => 'renew',
                 'provider_cost' => $providerCost,
                 'discount_amount' => $quote['discount_amount'],
                 'description' => "Gia hạn Proxy #{$proxy->id} ({$months} tháng)",
             ]);
+
+            if ($appliedCoupon && ($quote['coupon']['discount_amount'] ?? 0) > 0) {
+                $promotions->recordCouponUsage($appliedCoupon, $user, $transaction, (int) $quote['coupon']['discount_amount']);
+            }
 
             $apiClient = $api->forAccount($proxy->cloudSunnyAccount);
             $apiClient->actionProxy([(int) $proxy->provider_proxy_id], 'renew', ['billing_cycle' => $cycle]);

@@ -9,6 +9,7 @@ import RebuildOsModal from '@/Components/Vps/RebuildOsModal.vue';
 import ChangeOsPasswordModal from '@/Components/Vps/ChangeOsPasswordModal.vue';
 import ChangeIpModal from '@/Components/Vps/ChangeIpModal.vue';
 import ExtendDiskModal from '@/Components/Vps/ExtendDiskModal.vue';
+import VoucherCombobox, { type ClaimedVoucherOption } from '@/Components/VoucherCombobox.vue';
 import { copyToClipboard, formatVnd } from '@/Composables/useFormat';
 import { useToast } from '@/Composables/useToast';
 import { askConfirm } from '@/Composables/useConfirmAction';
@@ -47,6 +48,7 @@ const props = defineProps<{
     vps: any;
     images: Array<{ id: number; label: string; distro: string; group: string }>;
     renewQuotes: Record<string, any>;
+    claimedVouchers?: ClaimedVoucherOption[];
     addonRates: { cpu_monthly: number; ram_monthly: number; disk_10gb_monthly: number };
     changeIpConfig?: { enabled: boolean; price: number; list_price: number; limit_per_month: number };
 }>();
@@ -252,27 +254,55 @@ const renewCouponInput = ref('');
 const renewLiveQuote = ref<any>(null);
 const renewQuoteLoading = ref(false);
 
-const activeRenewPrice = computed(() => {
+const activeRenewQuote = computed(() => props.renewQuotes[renewForm.billing_cycle] || null);
+const baseRenewPrice = computed(() => Number(activeRenewQuote.value?.final_price || 0));
+
+const matchedRenewLiveQuote = computed(() => {
     if (
         renewLiveQuote.value &&
         renewLiveQuote.value._cycle === renewForm.billing_cycle &&
         renewLiveQuote.value._code === renewForm.coupon_code
     ) {
-        return renewLiveQuote.value.final_price;
+        return renewLiveQuote.value;
     }
-    return props.renewQuotes[renewForm.billing_cycle]?.final_price || 0;
+    return null;
 });
 
-const normalizedRenewCoupon = computed(() => renewCouponInput.value.trim().toUpperCase());
-const canApplyRenewCoupon = computed(
-    () =>
-        !renewQuoteLoading.value &&
-        normalizedRenewCoupon.value.length > 0 &&
-        normalizedRenewCoupon.value !== renewForm.coupon_code
-);
+const activeRenewPrice = computed(() => {
+    if (matchedRenewLiveQuote.value) {
+        return Number(matchedRenewLiveQuote.value.final_price || 0);
+    }
+    return baseRenewPrice.value;
+});
+
+const renewCouponSavedAmount = computed(() => {
+    if (!matchedRenewLiveQuote.value?.coupon?.valid) return 0;
+    return Math.max(0, baseRenewPrice.value - activeRenewPrice.value);
+});
+
+const renewCouponFeedback = computed(() => {
+    const c = matchedRenewLiveQuote.value?.coupon;
+    if (!c) return null;
+    if (c.valid) {
+        const saved = renewCouponSavedAmount.value;
+        return {
+            valid: true,
+            code: c.code,
+            message: saved > 0
+                ? `${c.message} — Giảm ${formatVnd(saved)}`
+                : c.message,
+        };
+    }
+    return { valid: false, code: c.code, message: c.message };
+});
 
 async function fetchRenewQuote(code: string) {
-    renewForm.coupon_code = code;
+    const normalized = code.trim().toUpperCase();
+    renewForm.coupon_code = normalized;
+    if (!normalized) {
+        renewLiveQuote.value = null;
+        return;
+    }
     renewQuoteLoading.value = true;
     try {
         const addonCpu = Math.max(0, Number(liveVps.value.cpu || 0) - Number(liveVps.value.base_cpu || liveVps.value.cpu || 0));
@@ -286,19 +316,29 @@ async function fetchRenewQuote(code: string) {
             addon_ram: addonRam,
             addon_disk: addonDisk,
             is_renew: true,
-            coupon_code: code || undefined,
+            coupon_code: normalized,
         });
-        renewLiveQuote.value = { ...data, _cycle: renewForm.billing_cycle, _code: code };
+        renewLiveQuote.value = { ...data, _cycle: renewForm.billing_cycle, _code: normalized };
     } catch {
+        renewLiveQuote.value = {
+            final_price: baseRenewPrice.value,
+            coupon: { valid: false, code: normalized, message: 'Không thể kiểm tra mã giảm giá lúc này. Vui lòng thử lại.' },
+            _cycle: renewForm.billing_cycle,
+            _code: normalized,
+        };
     } finally {
         renewQuoteLoading.value = false;
     }
 }
 
-async function applyRenewCoupon() {
-    if (!canApplyRenewCoupon.value) return;
-    renewCouponInput.value = normalizedRenewCoupon.value;
-    await fetchRenewQuote(normalizedRenewCoupon.value);
+async function applyRenewCoupon(code?: string) {
+    const target = (code ?? renewCouponInput.value).trim().toUpperCase();
+    renewCouponInput.value = target;
+    if (!target) {
+        clearRenewCoupon();
+        return;
+    }
+    await fetchRenewQuote(target);
 }
 
 function clearRenewCoupon() {
@@ -1127,41 +1167,50 @@ async function submitUpgrade() {
 
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mã giảm giá gia hạn (nếu có)</label>
-                                <div class="flex gap-2">
-                                    <div class="relative flex-1">
-                                        <input
-                                            v-model="renewCouponInput"
-                                            type="text"
-                                            placeholder="Nhập mã ưu đãi"
-                                            class="w-full h-10 pl-3 pr-8 rounded-xl border border-slate-300 text-xs font-mono uppercase focus:outline-none focus:border-[#1D6AE5]"
-                                            @keydown.enter.prevent.stop="applyRenewCoupon"
-                                        />
-                                        <button
-                                            v-if="renewCouponInput || renewForm.coupon_code"
-                                            type="button"
-                                            @click="clearRenewCoupon"
-                                            title="Xóa mã giảm giá"
-                                            class="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                                        >
-                                            <X class="w-3.5 h-3.5" />
-                                        </button>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        :disabled="!canApplyRenewCoupon"
-                                        @click="applyRenewCoupon"
-                                        class="h-10 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-slate-100 shrink-0"
-                                    >
-                                        {{ renewQuoteLoading ? 'Đang kiểm tra...' : 'Áp dụng' }}
-                                    </button>
+                                <VoucherCombobox
+                                    v-model="renewCouponInput"
+                                    :applied-code="matchedRenewLiveQuote?.coupon?.valid ? renewForm.coupon_code : ''"
+                                    :vouchers="claimedVouchers || []"
+                                    :order-amount="baseRenewPrice"
+                                    :current-months="activeRenewQuote?.months || 1"
+                                    :loading="renewQuoteLoading"
+                                    :coupon-feedback="renewCouponFeedback"
+                                    placeholder="Nhập hoặc chọn mã gia hạn..."
+                                    @apply="applyRenewCoupon"
+                                />
+                            </div>
+
+                            <!-- Bảng tóm tắt chi phí gia hạn rõ ràng -->
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2 text-xs">
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Chu kỳ gia hạn:</span>
+                                    <strong class="text-slate-900">{{ activeRenewQuote?.label || '1 Tháng' }}</strong>
                                 </div>
-                                <p
-                                    v-if="renewLiveQuote?.coupon"
-                                    class="mt-1.5 text-xs font-semibold"
-                                    :class="renewLiveQuote.coupon.valid ? 'text-emerald-600' : 'text-rose-600'"
+                                <div class="flex justify-between text-slate-600">
+                                    <span>Tạm tính:</span>
+                                    <span class="font-mono-num font-bold text-slate-800">{{ formatVnd(baseRenewPrice) }}</span>
+                                </div>
+                                <div
+                                    v-if="matchedRenewLiveQuote?.coupon?.valid && renewCouponSavedAmount > 0"
+                                    class="flex justify-between text-emerald-700 font-bold"
                                 >
-                                    {{ renewLiveQuote.coupon.message }}
-                                </p>
+                                    <span>Mã giảm giá ({{ renewForm.coupon_code }}):</span>
+                                    <span class="font-mono-num">-{{ formatVnd(renewCouponSavedAmount) }}</span>
+                                </div>
+                                <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+                                    <span class="font-extrabold text-[#0B1437]">Tổng thanh toán:</span>
+                                    <div class="flex items-baseline gap-1.5">
+                                        <span
+                                            v-if="renewCouponSavedAmount > 0"
+                                            class="font-mono-num text-[11px] text-slate-400 line-through"
+                                        >
+                                            {{ formatVnd(baseRenewPrice) }}
+                                        </span>
+                                        <span class="font-mono-num text-base font-black text-[#1D6AE5]">
+                                            {{ formatVnd(activeRenewPrice) }}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
 
                             <button

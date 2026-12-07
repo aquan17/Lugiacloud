@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import axios from 'axios';
 import ClientLayout from '@/Layouts/ClientLayout.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import VoucherCombobox, { type ClaimedVoucherOption } from '@/Components/VoucherCombobox.vue';
 import { copyToClipboard, formatVnd } from '@/Composables/useFormat';
 import { useToast } from '@/Composables/useToast';
 import { askConfirm } from '@/Composables/useConfirmAction';
@@ -75,6 +77,7 @@ const props = defineProps<{
         expires_at: string | null;
         created_at: string | null;
     };
+    claimedVouchers?: ClaimedVoucherOption[];
 }>();
 
 const toast = useToast();
@@ -247,9 +250,13 @@ const testCommands = computed(() => {
 // Tab hướng dẫn sử dụng
 const guideTab = ref<'antidetect' | 'browser' | 'proxifier' | 'mobile'>('antidetect');
 
-// Chu kỳ gia hạn được chọn
+// Chu kỳ gia hạn & mã giảm giá
 const selectedCycle = ref<string>('monthly');
 const isSubmittingRenew = ref(false);
+const renewCouponInput = ref('');
+const appliedCouponCode = ref('');
+const renewLiveQuote = ref<any>(null);
+const renewQuoteLoading = ref(false);
 
 const defaultQuotes: Record<string, RenewQuote> = {
     monthly: { cycle: 'monthly', label: '1 Tháng', months: 1, price: props.proxy.renew_price || 15000, list_price: props.proxy.renew_price || 15000, discount_amount: 0 },
@@ -279,26 +286,115 @@ const currentSelectedQuote = computed<RenewQuote>(() => {
     );
 });
 
+const matchedRenewLiveQuote = computed(() => {
+    if (
+        renewLiveQuote.value &&
+        renewLiveQuote.value._cycle === selectedCycle.value &&
+        renewLiveQuote.value._code === appliedCouponCode.value
+    ) {
+        return renewLiveQuote.value;
+    }
+    return null;
+});
+
+const finalRenewPrice = computed(() => {
+    if (matchedRenewLiveQuote.value) {
+        return Number(matchedRenewLiveQuote.value.final_price || 0);
+    }
+    return Number(currentSelectedQuote.value.price || 0);
+});
+
+const renewCouponSavedAmount = computed(() => {
+    if (!matchedRenewLiveQuote.value?.coupon?.valid) return 0;
+    return Math.max(0, Number(currentSelectedQuote.value.price || 0) - finalRenewPrice.value);
+});
+
+const renewCouponFeedback = computed(() => {
+    const c = matchedRenewLiveQuote.value?.coupon;
+    if (!c) return null;
+    if (c.valid) {
+        const saved = renewCouponSavedAmount.value;
+        return {
+            valid: true,
+            code: c.code,
+            message: saved > 0 ? `${c.message} — Giảm ${formatVnd(saved)}` : c.message,
+        };
+    }
+    return { valid: false, code: c.code, message: c.message };
+});
+
+async function fetchProxyRenewQuote(code: string) {
+    const normalized = code.trim().toUpperCase();
+    appliedCouponCode.value = normalized;
+    if (!normalized) {
+        renewLiveQuote.value = null;
+        return;
+    }
+    renewQuoteLoading.value = true;
+    try {
+        const { data } = await axios.post('/promotions/quote', {
+            service_type: 'proxy',
+            product_id: props.proxy.product_id,
+            billing_cycle: selectedCycle.value,
+            quantity: 1,
+            is_renew: true,
+            coupon_code: normalized,
+        });
+        renewLiveQuote.value = { ...data, _cycle: selectedCycle.value, _code: normalized };
+    } catch {
+        renewLiveQuote.value = {
+            final_price: currentSelectedQuote.value.price,
+            coupon: { valid: false, code: normalized, message: 'Không thể kiểm tra mã giảm giá lúc này.' },
+            _cycle: selectedCycle.value,
+            _code: normalized,
+        };
+    } finally {
+        renewQuoteLoading.value = false;
+    }
+}
+
+async function applyProxyRenewCoupon(code?: string) {
+    const target = (code ?? renewCouponInput.value).trim().toUpperCase();
+    renewCouponInput.value = target;
+    if (!target) {
+        appliedCouponCode.value = '';
+        renewLiveQuote.value = null;
+        return;
+    }
+    await fetchProxyRenewQuote(target);
+}
+
+watch(selectedCycle, () => {
+    if (appliedCouponCode.value) {
+        fetchProxyRenewQuote(appliedCouponCode.value);
+    }
+});
+
 function renewProxy() {
-    if (isDeleted.value || isSubmittingRenew.value) return;
+    if (isDeleted.value || isSubmittingRenew.value || renewQuoteLoading.value) return;
     const q = currentSelectedQuote.value;
+    const payAmount = finalRenewPrice.value;
     const userBalance = user.value?.balance || 0;
 
-    if (userBalance < q.price) {
-        toast.error(`Số dư ví hiện tại (${formatVnd(userBalance)}) không đủ thanh toán (${formatVnd(q.price)}). Vui lòng nạp thêm tiền!`);
+    if (userBalance < payAmount) {
+        toast.error(`Số dư ví hiện tại (${formatVnd(userBalance)}) không đủ thanh toán (${formatVnd(payAmount)}). Vui lòng nạp thêm tiền!`);
         return;
     }
 
     askConfirm({
         title: `Gia hạn Proxy #${props.proxy.id}`,
-        message: `Xác nhận gia hạn thêm ${q.label} cho Proxy #${props.proxy.id} với chi phí ${formatVnd(q.price)}?`,
-        confirmText: `Gia hạn (${formatVnd(q.price)})`,
+        message: `Xác nhận gia hạn thêm ${q.label} cho Proxy #${props.proxy.id} với chi phí ${formatVnd(payAmount)}?`,
+        confirmText: `Gia hạn (${formatVnd(payAmount)})`,
         variant: 'primary',
         onConfirm: () => {
             isSubmittingRenew.value = true;
             router.post(
                 `/proxy/${props.proxy.id}/renew`,
-                { billing_cycle: selectedCycle.value },
+                {
+                    billing_cycle: selectedCycle.value,
+                    coupon_code: matchedRenewLiveQuote.value?.coupon?.valid ? appliedCouponCode.value : undefined,
+                    expected_total: payAmount,
+                },
                 {
                     preserveScroll: true,
                     onFinish: () => {
@@ -955,6 +1051,22 @@ function removeProxy() {
                             </div>
                         </div>
 
+                        <!-- Mã giảm giá gia hạn -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mã giảm giá gia hạn (nếu có)</label>
+                            <VoucherCombobox
+                                v-model="renewCouponInput"
+                                :applied-code="matchedRenewLiveQuote?.coupon?.valid ? appliedCouponCode : ''"
+                                :vouchers="claimedVouchers || []"
+                                :order-amount="currentSelectedQuote.price"
+                                :current-months="currentSelectedQuote.months || 1"
+                                :loading="renewQuoteLoading"
+                                :coupon-feedback="renewCouponFeedback"
+                                placeholder="Nhập hoặc chọn mã gia hạn..."
+                                @apply="applyProxyRenewCoupon"
+                            />
+                        </div>
+
                         <!-- Tóm tắt chi phí gia hạn -->
                         <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
                             <div class="flex justify-between text-slate-600">
@@ -969,9 +1081,21 @@ function removeProxy() {
                                 <span>Ưu đãi chu kỳ:</span>
                                 <span>-{{ formatVnd(currentSelectedQuote.discount_amount) }}</span>
                             </div>
-                            <div class="pt-2 border-t border-slate-200 flex justify-between items-center text-sm font-extrabold text-[#0B1437]">
+                            <div
+                                v-if="matchedRenewLiveQuote?.coupon?.valid && renewCouponSavedAmount > 0"
+                                class="flex justify-between text-emerald-700 font-bold"
+                            >
+                                <span>Mã giảm giá ({{ appliedCouponCode }}):</span>
+                                <span class="font-mono-num">-{{ formatVnd(renewCouponSavedAmount) }}</span>
+                            </div>
+                            <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline text-sm font-extrabold text-[#0B1437]">
                                 <span>Cần thanh toán:</span>
-                                <span class="text-base text-[#1D6AE5] font-mono-num">{{ formatVnd(currentSelectedQuote.price) }}</span>
+                                <div class="flex items-baseline gap-1.5">
+                                    <span v-if="renewCouponSavedAmount > 0" class="text-[11px] font-mono-num text-slate-400 line-through">
+                                        {{ formatVnd(currentSelectedQuote.price) }}
+                                    </span>
+                                    <span class="text-base text-[#1D6AE5] font-mono-num">{{ formatVnd(finalRenewPrice) }}</span>
+                                </div>
                             </div>
                         </div>
 
@@ -979,11 +1103,11 @@ function removeProxy() {
                         <button
                             type="button"
                             @click="renewProxy"
-                            :disabled="isSubmittingRenew"
+                            :disabled="isSubmittingRenew || renewQuoteLoading"
                             class="w-full py-3 rounded-xl bg-[#1D6AE5] hover:bg-[#1557C0] disabled:bg-slate-300 text-white text-xs font-bold uppercase tracking-wider shadow-md hover:shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
                         >
-                            <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isSubmittingRenew }" />
-                            <span>{{ isSubmittingRenew ? 'Đang xử lý...' : `Gia hạn ngay (${formatVnd(currentSelectedQuote.price)})` }}</span>
+                            <RefreshCw class="w-4 h-4" :class="{ 'animate-spin': isSubmittingRenew || renewQuoteLoading }" />
+                            <span>{{ isSubmittingRenew ? 'Đang xử lý...' : `Gia hạn ngay (${formatVnd(finalRenewPrice)})` }}</span>
                         </button>
                     </div>
 

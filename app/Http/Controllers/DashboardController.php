@@ -330,6 +330,7 @@ class DashboardController extends Controller
             ],
             'images' => array_values($images),
             'renewQuotes' => $renewQuotes,
+            'claimedVouchers' => app(\App\Services\FlashSaleService::class)->getUserClaimedVouchers($user, 'vps', true),
             'addonRates' => [
                 'cpu_monthly' => $addonRates['cpu_monthly'],
                 'ram_monthly' => $addonRates['ram_monthly'],
