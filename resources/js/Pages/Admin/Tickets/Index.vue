@@ -262,7 +262,7 @@ const totalPages = computed(() => Math.max(1, Math.ceil((props.meta.total || 0) 
 
         <!-- Modal Tạo Ticket kỹ thuật -->
         <Teleport to="body">
-            <div v-if="showCreateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="!createForm.processing && (showCreateModal = false)">
+            <div v-if="showCreateModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitCreate" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden text-xs">
                     <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
                         <div>

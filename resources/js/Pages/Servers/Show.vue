@@ -305,7 +305,7 @@ function submitLabel() {
         </div>
 
         <!-- Renew Modal -->
-        <div v-if="showRenewModal" class="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4" @click.self="showRenewModal = false">
+        <div v-if="showRenewModal" class="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
             <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-xl p-6 space-y-4 text-xs">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-extrabold text-[#0B1437]">Gia hạn Máy chủ vật lý</h3>

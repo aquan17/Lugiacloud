@@ -641,7 +641,7 @@ function confirmCancelRefund() {
 
         <!-- Modal Gia hạn hộ VPS -->
         <Teleport to="body">
-            <div v-if="showRenewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="!renewForm.processing && (showRenewModal = false)">
+            <div v-if="showRenewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitRenew" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div>
@@ -714,7 +714,7 @@ function confirmCancelRefund() {
 
         <!-- Modal Nâng cấp CPU/RAM/SSD hộ VPS -->
         <Teleport to="body">
-            <div v-if="showUpgradeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="!upgradeForm.processing && (showUpgradeModal = false)">
+            <div v-if="showUpgradeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitUpgrade" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div>
@@ -797,7 +797,7 @@ function confirmCancelRefund() {
 
         <!-- Modal Đổi IPv4 hộ VPS -->
         <Teleport to="body">
-            <div v-if="showChangeIpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="!changeIpForm.processing && (showChangeIpModal = false)">
+            <div v-if="showChangeIpModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitChangeIp" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div>
@@ -853,7 +853,7 @@ function confirmCancelRefund() {
 
         <!-- Modals -->
         <Teleport to="body">
-            <div v-if="showPassModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showPassModal = false">
+            <div v-if="showPassModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitPassword" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-[#0B1437]">Đổi mật khẩu OS — {{ vps.label }}</h3>
@@ -879,7 +879,7 @@ function confirmCancelRefund() {
         </Teleport>
 
         <Teleport to="body">
-            <div v-if="showRebuildModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showRebuildModal = false">
+            <div v-if="showRebuildModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitRebuild" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-[#0B1437]">Cài đặt lại Hệ điều hành</h3>
@@ -900,7 +900,7 @@ function confirmCancelRefund() {
         </Teleport>
 
         <Teleport to="body">
-            <div v-if="showExtendModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showExtendModal = false">
+            <div v-if="showExtendModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitExtendDisk" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-[#0B1437]">Mở rộng phân vùng SSD</h3>
@@ -921,7 +921,7 @@ function confirmCancelRefund() {
         </Teleport>
 
         <Teleport to="body">
-            <div v-if="showReassignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showReassignModal = false">
+            <div v-if="showReassignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitReassign" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-[#0B1437]">Chuyển chủ sở hữu VPS</h3>
@@ -941,7 +941,7 @@ function confirmCancelRefund() {
         </Teleport>
 
         <Teleport to="body">
-            <div v-if="showRefundModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="!cancelRefundForm.processing && (showRefundModal = false)">
+            <div v-if="showRefundModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden text-xs">
                     <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between">
                         <div>

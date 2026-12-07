@@ -99,7 +99,7 @@ function save() {
             <PaginationBar :links="knowledges.links" />
 
             <Teleport to="body">
-                <div v-if="modalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="modalOpen = false">
+                <div v-if="modalOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                     <form @submit.prevent="save" class="w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                         <div class="flex items-center justify-between pb-2 border-b border-slate-200">
                             <h3 class="text-sm font-bold text-[#0B1437]">{{ editingId ? 'Sửa tài liệu AI' : 'Thêm tài liệu cho AI Chatbot' }}</h3>

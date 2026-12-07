@@ -342,7 +342,7 @@ function submitReassign() {
 
         <!-- Modal Gán / Chuyển chủ sở hữu Proxy -->
         <Teleport to="body">
-            <div v-if="showReassignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showReassignModal = false">
+            <div v-if="showReassignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitReassign" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
                         <div>

@@ -436,7 +436,7 @@ function submitRenew() {
 
         <!-- Modal Gia hạn hộ Proxy -->
         <Teleport to="body">
-            <div v-if="showRenewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="!renewForm.processing && (showRenewModal = false)">
+            <div v-if="showRenewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitRenew" class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <div>
@@ -495,7 +495,7 @@ function submitRenew() {
 
         <!-- Modal Đổi User/Pass -->
         <Teleport to="body">
-            <div v-if="showCredsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showCredsModal = false">
+            <div v-if="showCredsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitCreds" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-6 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-[#0B1437]">Đổi tài khoản Proxy #{{ proxy.id }}</h3>
@@ -526,7 +526,7 @@ function submitRenew() {
 
         <!-- Modal Chuyển chủ sở hữu -->
         <Teleport to="body">
-            <div v-if="showReassignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showReassignModal = false">
+            <div v-if="showReassignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                 <form @submit.prevent="submitReassign" class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl p-5 space-y-4 text-xs">
                     <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-[#0B1437]">Chuyển chủ sở hữu Proxy</h3>

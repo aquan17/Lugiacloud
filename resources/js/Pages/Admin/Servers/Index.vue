@@ -236,7 +236,7 @@ function submitReassign() {
         </div>
 
         <!-- Reassign Modal -->
-        <div v-if="reassignTarget" class="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4" @click.self="reassignTarget = null">
+        <div v-if="reassignTarget" class="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
             <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-xl p-6 space-y-4 text-xs">
                 <div class="flex items-center justify-between">
                     <h3 class="text-sm font-extrabold text-[#0B1437]">Chuyển chủ sở hữu Máy chủ vật lý</h3>

@@ -78,8 +78,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="extend-disk-modal-title"
-                @click.self="closeModal"
-            >
+                >
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
                     <!-- Header -->
                     <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/80">

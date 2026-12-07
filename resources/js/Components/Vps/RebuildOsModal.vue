@@ -55,8 +55,7 @@ function submitRebuild() {
         <div
             v-if="modelValue"
             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs"
-            @click.self="closeModal"
-        >
+            >
             <div class="w-full max-w-2xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
                 <!-- Header -->
                 <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">

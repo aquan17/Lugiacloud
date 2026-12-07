@@ -1504,7 +1504,7 @@ function saveFlashSale() {
 
             <!-- MODAL CREATE / EDIT CAMPAIGN -->
             <Teleport to="body">
-                <div v-if="showCampaignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showCampaignModal = false">
+                <div v-if="showCampaignModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                     <form
                         @submit.prevent="saveCampaign"
                         class="w-full max-w-xl bg-white rounded-xl border border-slate-200 shadow-2xl p-6 space-y-3.5 text-xs max-h-[90vh] overflow-y-auto"
@@ -1683,7 +1683,7 @@ function saveFlashSale() {
 
             <!-- MODAL CREATE / EDIT BANNER (WITH LIVE PREVIEW) -->
             <Teleport to="body">
-                <div v-if="showBannerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showBannerModal = false">
+                <div v-if="showBannerModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                     <form
                         @submit.prevent="saveBanner"
                         class="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-2xl p-6 space-y-3.5 text-xs max-h-[92vh] overflow-y-auto"
@@ -1937,7 +1937,7 @@ function saveFlashSale() {
 
             <!-- MODAL CREATE / EDIT COUPON -->
             <Teleport to="body">
-                <div v-if="showCouponModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showCouponModal = false">
+                <div v-if="showCouponModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                     <form
                         @submit.prevent="saveCoupon"
                         class="w-full max-w-lg bg-white rounded-xl border border-slate-200 shadow-2xl p-6 space-y-3.5 text-xs max-h-[90vh] overflow-y-auto"
@@ -2097,7 +2097,7 @@ function saveFlashSale() {
 
             <!-- MODAL CREATE / EDIT FLASH SALE -->
             <Teleport to="body">
-                <div v-if="showFlashSaleModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55" @click.self="showFlashSaleModal = false">
+                <div v-if="showFlashSaleModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55">
                     <form
                         @submit.prevent="saveFlashSale"
                         class="w-full max-w-xl bg-white rounded-xl border border-slate-200 shadow-2xl p-6 space-y-3.5 text-xs max-h-[90vh] overflow-y-auto"

@@ -1071,7 +1071,6 @@ function removeProxy() {
                     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs"
                     role="dialog"
                     aria-modal="true"
-                    @click.self="!credsForm.processing && (showEditCredsModal = false)"
                 >
                     <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/80">
