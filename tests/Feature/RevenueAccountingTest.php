@@ -256,4 +256,69 @@ class RevenueAccountingTest extends TestCase
                 ->where('transactions.data.0.purchased_by.id', $admin->id)
             );
     }
+
+    public function test_revenue_defaults_to_current_month_and_active_orders_only(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = User::factory()->create(['email_verified_at' => now()]);
+
+        Transaction::create([
+            'user_id' => $customer->id,
+            'type' => 'buy',
+            'status' => 'completed',
+            'amount' => 120000,
+            'provider_cost' => 81000,
+            'description' => 'Đơn hợp lệ tháng này',
+        ]);
+        Transaction::create([
+            'user_id' => $customer->id,
+            'type' => 'buy',
+            'status' => 'excluded',
+            'amount' => 55000,
+            'provider_cost' => 38000,
+            'description' => 'Đơn test tháng này',
+        ]);
+
+        // Mở mặc định /admin/revenue -> tự lọc tháng hiện tại & Đơn hợp lệ (chỉ hiện 1 đơn hợp lệ)
+        $this->actingAs($admin)
+            ->get(route('admin.revenue.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('year', (int) date('Y'))
+                ->where('month', (int) date('n'))
+                ->where('filters.status', 'active')
+                ->has('transactions.data', 1)
+            );
+
+        // Chọn Cả năm + Tất cả -> hiện đủ 2 đơn
+        $this->actingAs($admin)
+            ->get(route('admin.revenue.index', ['year' => (int) date('Y'), 'month' => 'all', 'status' => 'all']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('month', null)
+                ->where('filters.status', 'all')
+                ->has('transactions.data', 2)
+            );
+    }
+
+    public function test_sanitize_error_message_blocks_sql_php_and_upstream_api_leaks(): void
+    {
+        $leaks = [
+            'SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry',
+            'Call to a member function update() on null in /www/wwwroot/lugiacloud.com/app/Http/Controllers/StoreController.php:120',
+            'Attempt to read property "balance" on null',
+            'cURL error 28: Connection timed out after 15000 ms for https://api.cloudsunny.net/api/agency/buy',
+            '{"error":1,"message":"Mailjet API key invalid"}',
+        ];
+
+        foreach ($leaks as $raw) {
+            $safe = CloudSunnyApiService::sanitizeErrorMessage($raw);
+            $this->assertStringNotContainsStringIgnoringCase('SQLSTATE', $safe);
+            $this->assertStringNotContainsStringIgnoringCase('cloudsunny', $safe);
+            $this->assertStringNotContainsStringIgnoringCase('/www/wwwroot', $safe);
+            $this->assertStringNotContainsStringIgnoringCase('Call to a member', $safe);
+            $this->assertStringNotContainsStringIgnoringCase('cURL error', $safe);
+            $this->assertStringNotContainsStringIgnoringCase('Mailjet', $safe);
+        }
+    }
 }

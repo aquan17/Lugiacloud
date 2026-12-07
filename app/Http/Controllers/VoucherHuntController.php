@@ -164,11 +164,24 @@ class VoucherHuntController extends Controller
 
             return back()->with('success', $msg);
         } catch (RuntimeException $e) {
+            $safeMsg = \App\Services\CloudSunnyApiService::sanitizeErrorMessage($e->getMessage());
             if ($request->wantsJson() && !$request->header('X-Inertia')) {
-                return response()->json(['ok' => false, 'message' => $e->getMessage()], 422);
+                return response()->json(['ok' => false, 'message' => $safeMsg], 422);
             }
 
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', $safeMsg);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('VoucherHunt claim failed', [
+                'user_id' => $user->id,
+                'coupon_id' => $coupon->id,
+                'error' => $e->getMessage(),
+            ]);
+            $fallback = 'Không thể lưu mã ưu đãi lúc này. Vui lòng thử lại sau ít phút.';
+            if ($request->wantsJson() && !$request->header('X-Inertia')) {
+                return response()->json(['ok' => false, 'message' => $fallback], 500);
+            }
+
+            return back()->with('error', $fallback);
         }
     }
 }

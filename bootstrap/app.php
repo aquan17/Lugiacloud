@@ -36,8 +36,26 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $e, \Illuminate\Http\Request $request) {
-            if ($response->getStatusCode() === 419) {
+            $status = $response->getStatusCode();
+
+            if ($status === 419) {
                 return back()->with('error', 'Phiên làm việc đã hết hạn, vui lòng thử lại.');
+            }
+
+            // Chặn tuyệt đối lỗi 500/503 thô (SQL/PHP/API) khi chạy production (APP_DEBUG=false)
+            if ($status >= 500 && !config('app.debug')) {
+                $safeMessage = 'Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau ít phút hoặc liên hệ bộ phận hỗ trợ.';
+
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => $safeMessage,
+                    ], $status);
+                }
+
+                if ($request->header('X-Inertia')) {
+                    return back()->with('error', $safeMessage);
+                }
             }
 
             return $response;

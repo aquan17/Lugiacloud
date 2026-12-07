@@ -30,26 +30,34 @@ class CloudSunnyApiService
             return 'Cụm máy chủ hiện đang bảo trì hạn mức cấp phát. Vui lòng thử lại sau ít phút hoặc liên hệ hỗ trợ.';
         }
 
-        // 2. Lỗi mạng / cURL / Timeout / DNS / SSL -> không in chuỗi kỹ thuật raw hay domain gốc!
-        if (preg_match('/(cURL\s*error|Could\s+not\s+resolve|timed\s*out|timeout|Connection\s+refused|SSL\s+certificate|Guzzle|SQLSTATE|Stack\s+trace)/i', $raw)) {
+        // 2. Lỗi SQL / Database / PHP Runtime / Đường dẫn hệ thống -> TUYỆT ĐỐI không lộ ra ngoài!
+        if (preg_match(
+            '/(SQLSTATE|PDOException|QueryException|Integrity\s+constraint|Base\s+table\s+or\s+view|Column\s+not\s+found|Unknown\s+column|Duplicate\s+entry|Deadlock|Lock\s+wait\s+timeout|Syntax\s+error\s+or\s+access\s+violation|No\s+query\s+results\s+for\s+model|Connection:\s*(mysql|sqlite|pgsql)|Undefined\s+(variable|array\s+key|property|index|constant)|Attempt\s+to\s+(read|assign)\s+property|Call\s+to\s+(undefined|a\s+member\s+function)|Argument\s+#\d+|must\s+be\s+of\s+type|Class\s+["\'].+["\']\s+not\s+found|Allowed\s+memory\s+size|Maximum\s+execution\s+time|TypeError|ErrorException|Stack\s+trace|\/www\/wwwroot|vendor\/|app[\/\\\\]Http|app[\/\\\\]Services|\.php\b|\bSELECT\s+.+\s+FROM\b|\bINSERT\s+INTO\b|\bUPDATE\s+\w+\s+SET\b|\bDELETE\s+FROM\b)/i',
+            $raw
+        )) {
+            return 'Hệ thống đang gặp sự cố xử lý tạm thời. Vui lòng thử lại sau ít phút hoặc liên hệ bộ phận hỗ trợ.';
+        }
+
+        // 3. Lỗi mạng / cURL / Timeout / DNS / SSL / Payload JSON-HTML raw -> không in chuỗi kỹ thuật hay domain gốc!
+        if (preg_match('/(cURL\s*error|Could\s+not\s+resolve|timed\s*out|timeout|Connection\s+refused|SSL\s+certificate|Guzzle|<!DOCTYPE|<html|\{"error"|\{"status")/i', $raw)) {
             return 'Kết nối tới cụm máy chủ đang phản hồi chậm. Vui lòng thử lại sau ít phút.';
         }
 
-        // 3. Lỗi token / auth upstream -> che hoàn toàn
+        // 4. Lỗi token / auth upstream -> che hoàn toàn
         if (preg_match('/(unauthorized|unauthenticated|invalid\s+token|access_token|api_secret|api_app|HTTP\s*40[13])/i', $raw)) {
             return 'Phiên kết nối hạ tầng đang được làm mới. Vui lòng thử lại sau ít giây.';
         }
 
-        // 4. Lỗi 5xx nội bộ nhà cung cấp
+        // 5. Lỗi 5xx nội bộ nhà cung cấp
         if (preg_match('/(HTTP\s*5\d{2}|Internal\s+Server\s+Error|Bad\s+Gateway|Service\s+Unavailable)/i', $raw)) {
             return 'Cụm máy chủ đang bảo trì ngắn hạn. Vui lòng thử lại sau ít phút.';
         }
 
-        // 5. Lọc sạch mọi URL & tên thương hiệu nhà cung cấp (mọi đuôi miền .vn/.net/.com...)
+        // 6. Lọc sạch mọi URL & tên thương hiệu nhà cung cấp/bên thứ 3 (mọi đuôi miền .vn/.net/.com...)
         $masked = preg_replace('/https?:\/\/[^\s\)\]]+/i', '', $raw) ?? $raw;
         $masked = preg_replace(
-            '/(api\.)?(cloud\s*sunny|cloudsunny|sunny\s*cloud)(\.[a-z]{2,6})?|\bagency\b/iu',
-            'LugiaCloud Node',
+            '/(api\.)?(cloud\s*sunny|cloudsunny|sunny\s*cloud|mailjet|resend|sender\.net|payos)(\.[a-z]{2,6})?|\bagency\b/iu',
+            'LugiaCloud',
             $masked
         ) ?? $masked;
         $masked = trim(preg_replace('/\s{2,}/', ' ', $masked) ?? $masked);

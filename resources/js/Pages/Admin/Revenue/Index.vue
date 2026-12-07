@@ -43,13 +43,13 @@ const props = defineProps<{
 
 const search = ref(props.filters.search || '');
 const selectedYear = ref<number>(props.year);
-const selectedMonth = ref<string>(props.month ? String(props.month) : '');
+const selectedMonth = ref<string>(props.month ? String(props.month) : 'all');
 
 function navigate(overrides: { year?: number; month?: number | null; status?: string; search?: string } = {}) {
     const nextYear = overrides.year ?? selectedYear.value;
     const nextMonth = overrides.month !== undefined
         ? overrides.month
-        : (selectedMonth.value !== '' ? Number(selectedMonth.value) : null);
+        : (selectedMonth.value !== 'all' && selectedMonth.value !== '' ? Number(selectedMonth.value) : null);
     const nextStatus = overrides.status ?? props.filters.status;
     const nextSearch = overrides.search !== undefined ? overrides.search : search.value;
 
@@ -57,8 +57,8 @@ function navigate(overrides: { year?: number; month?: number | null; status?: st
         '/admin/revenue',
         {
             year: nextYear,
-            month: nextMonth ?? undefined,
-            status: nextStatus && nextStatus !== 'all' ? nextStatus : undefined,
+            month: nextMonth === null ? 'all' : nextMonth,
+            status: nextStatus || 'active',
             search: nextSearch || undefined,
         },
         { preserveState: true, preserveScroll: true }
@@ -68,7 +68,7 @@ function navigate(overrides: { year?: number; month?: number | null; status?: st
 function onPeriodChange() {
     navigate({
         year: Number(selectedYear.value),
-        month: selectedMonth.value !== '' ? Number(selectedMonth.value) : null,
+        month: selectedMonth.value !== 'all' && selectedMonth.value !== '' ? Number(selectedMonth.value) : null,
     });
 }
 
@@ -133,7 +133,7 @@ function confirmDeleteTransaction(t: any) {
                         @change="onPeriodChange"
                         class="px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-[#0B1437] focus:outline-none focus:border-[#1D6AE5] cursor-pointer shadow-2xs"
                     >
-                        <option value="">Cả năm {{ selectedYear }}</option>
+                        <option value="all">Cả năm {{ selectedYear }}</option>
                         <option v-for="m in 12" :key="m" :value="String(m)">Tháng {{ m }}/{{ selectedYear }}</option>
                     </select>
                     <span class="text-slate-500 font-medium hidden sm:inline">
@@ -211,8 +211,8 @@ function confirmDeleteTransaction(t: any) {
                         <div class="flex flex-wrap gap-1">
                             <button
                                 v-for="st in [
-                                    { key: 'all', label: 'Tất cả' },
                                     { key: 'active', label: 'Đơn hợp lệ' },
+                                    { key: 'all', label: 'Tất cả' },
                                     { key: 'cancel_refund', label: 'Hoàn hủy VPS' },
                                     { key: 'excluded', label: 'Đơn test / Lỗi' },
                                 ]"

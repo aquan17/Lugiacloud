@@ -153,7 +153,7 @@ function selectMonth(m: number | null) {
                             </button>
                         </div>
                         <Link
-                            :href="month ? `/admin/revenue?year=${year}&month=${month}` : `/admin/revenue?year=${year}`"
+                            :href="month ? `/admin/revenue?year=${year}&month=${month}&status=all` : `/admin/revenue?year=${year}&month=all&status=all`"
                             class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1D6AE5] hover:bg-[#1558c4] text-white text-xs font-bold transition shadow-2xs"
                         >
                             <span>Xem danh sách đơn</span>
@@ -405,7 +405,7 @@ function selectMonth(m: number | null) {
                                 </td>
                                 <td class="py-2.5 px-3 text-right font-sans">
                                     <Link
-                                        :href="`/admin/revenue?year=${year}`"
+                                        :href="`/admin/revenue?year=${year}&month=all&status=all`"
                                         class="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1D6AE5] hover:underline"
                                     >
                                         <span>Cả năm</span>
@@ -459,7 +459,7 @@ function selectMonth(m: number | null) {
                                 <td class="py-2.5 px-3 text-right text-[11px]">{{ yRow.margin_percent }}%</td>
                                 <td class="py-2.5 px-3 text-right font-sans" @click.stop>
                                     <Link
-                                        :href="`/admin/revenue?year=${yRow.year}`"
+                                        :href="`/admin/revenue?year=${yRow.year}&month=all&status=all`"
                                         class="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1D6AE5] hover:underline"
                                     >
                                         <span>Xem đơn</span>

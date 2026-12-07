@@ -21,7 +21,7 @@ class RevenueController extends Controller
         $cancelRefundTypes = Transaction::CANCEL_REFUND_TYPES;
 
         $year = $this->resolveYear($request);
-        $month = $this->resolveMonth($request);
+        $month = $this->resolveMonth($request, defaultCurrentMonth: true);
         $statusFilter = $this->resolveStatusFilter($request);
         $search = trim((string) $request->input('search', ''));
 
@@ -204,21 +204,27 @@ class RevenueController extends Controller
         return ($year >= 2020 && $year <= 2100) ? $year : (int) date('Y');
     }
 
-    private function resolveMonth(Request $request): ?int
+    private function resolveMonth(Request $request, bool $defaultCurrentMonth = false): ?int
     {
-        $rawMonth = $request->input('month');
-        if ($rawMonth !== null && $rawMonth !== '' && (int) $rawMonth >= 1 && (int) $rawMonth <= 12) {
-            return (int) $rawMonth;
+        if (!$request->has('month') || $request->input('month') === null || $request->input('month') === '') {
+            return $defaultCurrentMonth ? (int) date('n') : null;
         }
-        return null;
+
+        $rawMonth = strtolower(trim((string) $request->input('month')));
+        if ($rawMonth === 'all' || $rawMonth === '0') {
+            return null;
+        }
+
+        $m = (int) $rawMonth;
+        return ($m >= 1 && $m <= 12) ? $m : ($defaultCurrentMonth ? (int) date('n') : null);
     }
 
     private function resolveStatusFilter(Request $request): string
     {
-        $statusFilter = (string) $request->input('status', 'all');
+        $statusFilter = (string) $request->input('status', 'active');
         return in_array($statusFilter, ['all', 'active', 'cancel_refund', 'excluded'], true)
             ? $statusFilter
-            : 'all';
+            : 'active';
     }
 
     private function buildAccountingData(int $year, ?int $month, bool $includeBreakdowns): array
