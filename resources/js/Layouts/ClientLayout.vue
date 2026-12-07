@@ -359,7 +359,7 @@ function logout() {
 
                 <div v-if="user?.is_admin" class="pt-2 border-t border-slate-100">
                     <Link
-                        href="/admin/pricing"
+                        href="/admin/revenue"
                         class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg bg-amber-50/80 border border-amber-200/80 text-amber-900 font-semibold text-xs hover:bg-amber-100/70 transition-colors"
                     >
                         <ShieldCheck class="w-4 h-4 text-amber-600 shrink-0" />

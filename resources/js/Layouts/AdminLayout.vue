@@ -5,6 +5,7 @@ import CommandPalette from '@/Components/CommandPalette.vue';
 import ToastStack from '@/Components/ToastStack.vue';
 import {
     TrendingUp,
+    BarChart3,
     Percent,
     Megaphone,
     KeyRound,
@@ -40,7 +41,8 @@ const navGroups = [
     {
         label: 'Kinh doanh & Định giá',
         items: [
-            { label: 'Doanh thu & Lợi nhuận', href: '/admin/revenue', icon: TrendingUp },
+            { label: 'Doanh thu & Đơn hàng', href: '/admin/revenue', icon: TrendingUp },
+            { label: 'Báo cáo Dashboard', href: '/admin/reports', icon: BarChart3 },
             { label: 'Bảng giá & Biên lợi nhuận', href: '/admin/pricing', icon: Percent },
             { label: 'Sự kiện, Banner & Coupon', href: '/admin/promotions', icon: Megaphone },
         ],

@@ -192,11 +192,68 @@ class RevenueAccountingTest extends TestCase
             ->get(route('admin.revenue.index', ['year' => $year]))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Revenue/Index')
                 ->where('periodMetrics.net_revenue', 120000)
                 ->where('periodMetrics.net_cost', 81000)
                 ->where('periodMetrics.net_profit', 39000)
+            );
+
+        $this->actingAs($admin)
+            ->get(route('admin.reports.index', ['year' => $year]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Reports/Index')
+                ->where('periodMetrics.net_revenue', 120000)
                 ->has('monthlyChart', 12)
                 ->has('yearlySummary')
+            );
+    }
+
+    public function test_reassigned_vps_shows_actual_customer_owner_in_revenue_and_is_searchable(): void
+    {
+        $admin = $this->createAdmin();
+        $customer = User::factory()->create([
+            'name' => 'Khach Hang A',
+            'email' => 'khachhang-a@example.com',
+            'email_verified_at' => now(),
+        ]);
+        $account = CloudSunnyAccount::create([
+            'label' => 'Primary',
+            'api_username' => 'agency_demo',
+            'api_app' => 'app_key',
+            'api_secret' => 'secret_key',
+            'credit_vnd' => 500000,
+            'is_active' => true,
+        ]);
+
+        // Admin mua hộ VPS rồi gán sang cho khách
+        $vps = $this->createVpsForUser($admin, $account, 9103);
+        Transaction::create([
+            'user_id' => $admin->id,
+            'vps_instance_id' => $vps->id,
+            'type' => 'buy',
+            'status' => 'completed',
+            'amount' => 120000,
+            'provider_cost' => 81000,
+            'description' => 'Admin mua hộ VPS LG-4',
+        ]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.instances.reassign', $vps), [
+                'user_id' => $customer->id,
+                'disable_auto_renew' => true,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get(route('admin.revenue.index', ['year' => (int) date('Y'), 'search' => 'khachhang-a@example.com']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Revenue/Index')
+                ->has('transactions.data', 1)
+                ->where('transactions.data.0.user_id', $customer->id)
+                ->where('transactions.data.0.user_email', 'khachhang-a@example.com')
+                ->where('transactions.data.0.purchased_by.id', $admin->id)
             );
     }
 }

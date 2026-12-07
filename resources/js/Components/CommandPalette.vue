@@ -31,10 +31,11 @@ const items = computed(() => {
 
     if (isAdmin.value) {
         base.push(
+            { label: '[Admin] Doanh thu & Đơn hàng', desc: 'Đối soát số tiền và giao dịch khách mua', href: '/admin/revenue', icon: Wallet },
+            { label: '[Admin] Báo cáo Dashboard (Biểu đồ)', desc: 'Biểu đồ 12 tháng và tổng hợp theo năm', href: '/admin/reports', icon: Wallet },
             { label: '[Admin] Quản lý Máy chủ vật lý', desc: 'Bàn giao IP/IPMI, đồng bộ & điều phối Dedicated', href: '/admin/servers', icon: Cpu },
             { label: '[Admin] Bảng giá & Biên lợi nhuận', desc: 'Đồng bộ giá gốc & cấu hình % Markup', href: '/admin/pricing', icon: Percent },
             { label: '[Admin] Chiến dịch Sự kiện & Banner', desc: 'Tạo khuyến mãi theo năm, Banner & Coupon', href: '/admin/promotions', icon: Megaphone },
-            { label: '[Admin] Báo cáo Doanh thu & Lợi nhuận', desc: 'Đối soát doanh thu ròng thực tế', href: '/admin/revenue', icon: Wallet },
             { label: '[Admin] Ví & API CloudSunny', desc: 'Xem số dư gốc & cấu hình API CloudSunny', href: '/admin/accounts', icon: KeyRound },
             { label: '[Admin] Blog & Hướng dẫn SEO', desc: 'Quản lý bài viết hướng dẫn & ảnh R2 CDN', href: '/admin/articles', icon: FileText }
         );

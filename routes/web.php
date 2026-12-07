@@ -203,8 +203,10 @@ Route::post('/webhooks/cloudsunny', [CloudSunnyWebhookController::class, 'handle
 
 // Admin Backoffice
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', fn () => redirect()->route('admin.revenue.index'))->name('home');
     Route::get('/revenue', [AdminRevenueController::class, 'index'])->name('revenue.index');
-    Route::get('/revenue/yearly', [AdminRevenueController::class, 'yearly'])->name('revenue.yearly');
+    Route::get('/reports', [AdminRevenueController::class, 'reports'])->name('reports.index');
+    Route::get('/revenue/yearly', [AdminRevenueController::class, 'reports'])->name('revenue.yearly');
     Route::post('/revenue/{transaction}/toggle-exclude', [AdminRevenueController::class, 'toggleExclude'])->name('revenue.toggle-exclude');
     Route::delete('/revenue/{transaction}', [AdminRevenueController::class, 'destroy'])->name('revenue.destroy');
 
