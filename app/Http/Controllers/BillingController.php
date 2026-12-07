@@ -37,11 +37,12 @@ class BillingController extends Controller
             ->toBase();
 
         $transactions = Transaction::where('user_id', $user->id)
+            ->where('type', '!=', 'cancel_refund_bank')
             ->orderByDesc('created_at')
             ->get()
             ->map(function (Transaction $t) {
                 $rawAmount = abs((int) $t->amount);
-                $isCredit = in_array($t->type, ['refund', 'affiliate_bonus', 'topup_bonus', 'admin_add'], true);
+                $isCredit = in_array($t->type, ['refund', 'cancel_refund_wallet', 'affiliate_bonus', 'topup_bonus', 'admin_add'], true);
                 $signedAmount = $isCredit ? $rawAmount : -$rawAmount;
                 $code = $t->code ?: ('#' . $t->id);
 
@@ -119,6 +120,7 @@ class BillingController extends Controller
             'change_ip' => 'Đổi địa chỉ IPv4 VPS',
             'buy_server' => 'Đặt thuê Máy chủ vật lý',
             'refund' => 'Hoàn tiền tự động',
+            'cancel_refund_wallet' => 'Hoàn tiền hủy dịch vụ về ví',
             'affiliate_bonus' => 'Hoa hồng giới thiệu (F1)',
             'topup_bonus' => 'Thưởng sự kiện nạp tiền',
             default => $t->dedicated_server_id ? 'Đặt thuê Máy chủ vật lý' : ($t->proxy_instance_id ? 'Khởi tạo Proxy mới' : 'Khởi tạo dịch vụ mới'),

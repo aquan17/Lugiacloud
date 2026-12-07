@@ -910,7 +910,9 @@ class InstanceController extends Controller
         }
 
         $validated = $request->validate([
+            'refund_method' => 'nullable|in:bank,wallet,none',
             'customer_refund_amount' => 'nullable|integer|min:0|max:50000000',
+            'mark_as_test_order' => 'nullable|boolean',
             'refund_note' => 'nullable|string|max:200',
         ]);
 
@@ -922,7 +924,7 @@ class InstanceController extends Controller
 
         try {
             $res = $api->forAccount($vps->cloudSunnyAccount)->cancelRefundVps((int) $vps->provider_vps_id);
-            $providerRefund = (int) ($res['refund_amount'] ?? 0);
+            $providerRefund = max(0, (int) ($res['refund_amount'] ?? 0));
 
             $vps->update([
                 'status' => 'Đã xóa',
@@ -933,15 +935,63 @@ class InstanceController extends Controller
                 $vps->cloudSunnyAccount->update(['credit_vnd' => (int) $res['credit_after']]);
             }
 
-            $customerRefund = (int) ($validated['customer_refund_amount'] ?? 0);
-            if ($customerRefund > 0 && $vps->user) {
-                $note = trim((string) ($validated['refund_note'] ?? ''));
-                $wallet->credit($vps->user, $customerRefund, [
-                    'idempotency_key' => "admin_cancel_refund_vps_{$vps->id}",
-                    'vps_instance_id' => $vps->id,
-                    'type' => 'refund',
-                    'description' => "Hoàn tiền hủy VPS {$vps->label} ({$vps->public_ip})" . ($note !== '' ? " — {$note}" : ''),
-                ]);
+            $refundMethod = (string) ($validated['refund_method'] ?? 'bank');
+            $markAsTestOrder = (bool) ($validated['mark_as_test_order'] ?? false);
+            $customerRefund = max(0, (int) ($validated['customer_refund_amount'] ?? 0));
+            $note = trim((string) ($validated['refund_note'] ?? ''));
+
+            if ($markAsTestOrder) {
+                // Đơn test nội bộ: loại toàn bộ giao dịch mua/gia hạn của VPS này khỏi báo cáo doanh thu
+                Transaction::where('vps_instance_id', $vps->id)
+                    ->whereIn('type', Transaction::REVENUE_TYPES)
+                    ->where('status', '!=', 'refunded')
+                    ->update(['status' => 'excluded']);
+
+                // Nếu Admin vẫn muốn hoàn lại số dư ví test, ghi status='excluded' để không tạo doanh thu âm
+                if ($refundMethod === 'wallet' && $customerRefund > 0 && $vps->user) {
+                    $wallet->credit($vps->user, $customerRefund, [
+                        'idempotency_key' => "admin_cancel_refund_vps_{$vps->id}",
+                        'vps_instance_id' => $vps->id,
+                        'type' => 'refund',
+                        'status' => 'excluded',
+                        'provider_cost' => $providerRefund,
+                        'description' => "Hoàn ví đơn test hủy VPS {$vps->label} ({$vps->public_ip})" . ($note !== '' ? " — {$note}" : ''),
+                    ]);
+                }
+            } else {
+                $effectiveCustomerRefund = $refundMethod === 'none' ? 0 : $customerRefund;
+
+                if ($refundMethod === 'wallet' && $effectiveCustomerRefund > 0 && $vps->user) {
+                    $wallet->credit($vps->user, $effectiveCustomerRefund, [
+                        'idempotency_key' => "admin_cancel_refund_vps_{$vps->id}",
+                        'vps_instance_id' => $vps->id,
+                        'type' => 'cancel_refund_wallet',
+                        'status' => 'completed',
+                        'provider_cost' => $providerRefund,
+                        'description' => "Hoàn hủy VPS {$vps->label} ({$vps->public_ip}) về ví web" . ($note !== '' ? " — {$note}" : ''),
+                    ]);
+                } elseif ($effectiveCustomerRefund > 0 || $providerRefund > 0) {
+                    // Hoàn bank ngoài web hoặc chỉ thu hồi vốn CloudSunny — KHÔNG làm thay đổi số dư ví web khách
+                    $channelText = $effectiveCustomerRefund > 0
+                        ? 'Bank trực tiếp ngoài web (không cộng ví)'
+                        : 'Hủy thu hồi vốn đối tác (không hoàn khách)';
+
+                    Transaction::firstOrCreate(
+                        ['idempotency_key' => "admin_cancel_refund_vps_{$vps->id}"],
+                        [
+                            'user_id' => $vps->user_id,
+                            'vps_instance_id' => $vps->id,
+                            'type' => 'cancel_refund_bank',
+                            'status' => 'completed',
+                            'amount' => $effectiveCustomerRefund,
+                            'provider_cost' => $providerRefund,
+                            'discount_amount' => 0,
+                            'balance_before' => null,
+                            'balance_after' => null,
+                            'description' => "Hoàn hủy VPS {$vps->label} ({$vps->public_ip}) — {$channelText}" . ($note !== '' ? " · {$note}" : ''),
+                        ]
+                    );
+                }
             }
 
             Log::info('Admin executed cancel-refund VPS', [
@@ -949,12 +999,21 @@ class InstanceController extends Controller
                 'vps_id' => $vps->id,
                 'provider_vps_id' => $vps->provider_vps_id,
                 'provider_refund' => $providerRefund,
+                'refund_method' => $refundMethod,
                 'customer_refund' => $customerRefund,
+                'mark_as_test_order' => $markAsTestOrder,
             ]);
 
-            $msg = "Đã hủy VPS {$vps->label} trên hạ tầng (hoàn " . number_format($providerRefund, 0, ',', '.') . 'đ về ví đại lý).';
-            if ($customerRefund > 0) {
-                $msg .= ' Đã cộng hoàn ' . number_format($customerRefund, 0, ',', '.') . 'đ vào ví khách hàng.';
+            $msg = "Đã hủy VPS {$vps->label} (trạng thái chuyển sang Đã xóa, đối tác hoàn " . number_format($providerRefund, 0, ',', '.') . 'đ về ví đại lý).';
+            if ($markAsTestOrder) {
+                $msg .= ' Đã đánh dấu đơn test (loại khỏi doanh thu).';
+                if ($refundMethod === 'wallet' && $customerRefund > 0) {
+                    $msg .= ' Đã hoàn ' . number_format($customerRefund, 0, ',', '.') . 'đ vào ví test.';
+                }
+            } elseif ($refundMethod === 'wallet' && $customerRefund > 0) {
+                $msg .= ' Đã cộng hoàn ' . number_format($customerRefund, 0, ',', '.') . 'đ vào ví web khách hàng và trừ vào báo cáo doanh thu.';
+            } elseif ($refundMethod === 'bank' && $customerRefund > 0) {
+                $msg .= ' Đã ghi nhận hoàn chuyển khoản ngoài ' . number_format($customerRefund, 0, ',', '.') . 'đ vào báo cáo doanh thu (không cộng ví web khách).';
             }
 
             return back()->with('success', $msg);

@@ -10,6 +10,23 @@ class Transaction extends Model
 {
     use HasFactory;
 
+    public const REVENUE_TYPES = [
+        'buy',
+        'buy_vps',
+        'buy_proxy',
+        'buy_server',
+        'renew',
+        'renew_proxy',
+        'renew_server',
+        'upgrade',
+        'change_ip',
+    ];
+
+    public const CANCEL_REFUND_TYPES = [
+        'cancel_refund_bank',
+        'cancel_refund_wallet',
+    ];
+
     protected $fillable = [
         'code',
         'idempotency_key',
@@ -60,7 +77,7 @@ class Transaction extends Model
                     $prefix = 'UPG';
                 } elseif ($type === 'change_ip') {
                     $prefix = 'IP';
-                } elseif ($type === 'refund') {
+                } elseif (in_array($type, ['refund', 'cancel_refund_bank', 'cancel_refund_wallet'], true)) {
                     $prefix = 'REF';
                 } elseif ($type === 'topup_bonus') {
                     $prefix = 'BNS';

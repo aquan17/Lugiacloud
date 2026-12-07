@@ -14,7 +14,7 @@ class InvoiceController extends Controller
         $user = Auth::user();
 
         $txInvoices = Transaction::where('user_id', $user->id)
-            ->whereNotIn('type', ['refund'])
+            ->whereNotIn('type', ['refund', 'cancel_refund_bank', 'cancel_refund_wallet'])
             ->orderByDesc('created_at')
             ->get()
             ->map(function (Transaction $t) {

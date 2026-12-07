@@ -101,11 +101,12 @@ class DashboardController extends Controller
             ->value('s');
 
         $totalSpent = (int) Transaction::where('user_id', $userId)
-            ->whereIn('type', ['buy', 'buy_vps', 'buy_proxy', 'buy_server', 'renew', 'upgrade', 'change_ip'])
-            ->where('status', '!=', 'refunded')
+            ->whereIn('type', Transaction::REVENUE_TYPES)
+            ->whereNotIn('status', ['refunded', 'excluded'])
             ->sum('amount');
 
         $recentTransactions = Transaction::where('user_id', $userId)
+            ->where('type', '!=', 'cancel_refund_bank')
             ->orderByDesc('created_at')
             ->take(6)
             ->get()
@@ -115,7 +116,7 @@ class DashboardController extends Controller
                 'type' => $t->type,
                 'status' => $t->status,
                 'amount' => (int) $t->amount,
-                'is_credit' => in_array($t->type, ['refund', 'affiliate_bonus', 'topup_bonus', 'admin_add'], true),
+                'is_credit' => in_array($t->type, ['refund', 'cancel_refund_wallet', 'affiliate_bonus', 'topup_bonus', 'admin_add'], true),
                 'description' => $t->description,
                 'created_at' => $t->created_at?->format('d/m/Y H:i'),
             ]);

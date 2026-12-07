@@ -143,8 +143,8 @@ class UserController extends Controller
             ->sum('amount');
 
         $totalSpent = (int) Transaction::where('user_id', $user->id)
-            ->whereIn('type', ['buy', 'buy_vps', 'buy_proxy', 'buy_server', 'renew', 'renew_proxy', 'renew_server', 'upgrade', 'change_ip'])
-            ->where('status', '!=', 'refunded')
+            ->whereIn('type', Transaction::REVENUE_TYPES)
+            ->whereNotIn('status', ['refunded', 'excluded'])
             ->sum('amount');
 
         $vouchers = collect();

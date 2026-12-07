@@ -290,7 +290,9 @@ const checkingRefund = ref(false);
 const refundPreview = ref<any>(null);
 const refundError = ref<string | null>(null);
 const cancelRefundForm = useForm({
+    refund_method: 'bank' as 'bank' | 'wallet' | 'none',
     customer_refund_amount: 0,
+    mark_as_test_order: false,
     refund_note: '',
 });
 
@@ -300,6 +302,8 @@ async function openCancelRefundModal() {
     refundPreview.value = null;
     refundError.value = null;
     cancelRefundForm.reset();
+    cancelRefundForm.refund_method = 'bank';
+    cancelRefundForm.mark_as_test_order = false;
 
     try {
         const { data } = await axios.post(`/admin/instances/${props.vps.id}/check-refund`);
@@ -318,13 +322,20 @@ async function openCancelRefundModal() {
 
 function confirmCancelRefund() {
     if (!refundPreview.value || cancelRefundForm.processing) return;
-    const custAmt = Number(cancelRefundForm.customer_refund_amount || 0);
+    const custAmt = cancelRefundForm.refund_method === 'none' ? 0 : Number(cancelRefundForm.customer_refund_amount || 0);
+    const methodLabel = cancelRefundForm.mark_as_test_order
+        ? `Đơn test (loại khỏi doanh thu)${cancelRefundForm.refund_method === 'wallet' && custAmt > 0 ? ` + hoàn ${formatVnd(custAmt)} vào ví test` : ''}`
+        : cancelRefundForm.refund_method === 'wallet'
+            ? (custAmt > 0 ? `Cộng ${formatVnd(custAmt)} vào ví web khách` : '0đ (không cộng ví khách)')
+            : cancelRefundForm.refund_method === 'bank'
+                ? (custAmt > 0 ? `Bank trực tiếp ngoài web ${formatVnd(custAmt)} (KHÔNG cộng ví, trừ doanh thu)` : '0đ (chỉ ghi nhận vốn đối tác hoàn lại)')
+                : '0đ (không hoàn tiền khách)';
     askConfirm({
         title: `XÁC NHẬN HỦY & HOÀN TIỀN VPS ${props.vps.label}`,
         message:
-            `VPS sẽ bị HỦY VĨNH VIỄN ngay trên nhà cung cấp và không thể hoàn tác.\n` +
+            `VPS sẽ bị HỦY VĨNH VIỄN ngay trên nhà cung cấp và chuyển trạng thái sang "Đã xóa".\n` +
             `• Hoàn về ví đại lý CloudSunny: ${formatVnd(refundPreview.value.refund_amount)}\n` +
-            `• Cộng hoàn vào ví khách hàng: ${custAmt > 0 ? formatVnd(custAmt) : '0đ (không hoàn ví khách)'}`,
+            `• Xử lý với khách & doanh thu: ${methodLabel}`,
         confirmText: 'Xác nhận Hủy & Hoàn tiền',
         variant: 'danger',
         onConfirm: () => {
@@ -975,9 +986,55 @@ function confirmCancelRefund() {
                             </div>
 
                             <div class="space-y-3 pt-1">
+                                <!-- Checkbox đơn test -->
+                                <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition"
+                                    :class="cancelRefundForm.mark_as_test_order ? 'bg-amber-50 border-amber-300' : 'bg-slate-50/70 border-slate-200 hover:bg-slate-100/70'">
+                                    <input v-model="cancelRefundForm.mark_as_test_order" type="checkbox" class="mt-0.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+                                    <div class="leading-relaxed">
+                                        <div class="font-bold text-slate-900">Đơn test nội bộ — Loại toàn bộ giao dịch VPS này khỏi Doanh thu</div>
+                                        <div class="text-[11px] text-slate-600">Tick chọn nếu bạn tự mua cho khách test rồi hủy (đơn mua gốc sẽ chuyển sang "Đã loại trừ", doanh thu về 0đ mà không mất lịch sử).</div>
+                                    </div>
+                                </label>
+
+                                <!-- Hình thức hoàn tiền khách -->
                                 <div>
+                                    <label class="block font-bold text-slate-800 mb-1.5">Hình thức hoàn tiền cho khách</label>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <button
+                                            type="button"
+                                            @click="cancelRefundForm.refund_method = 'bank'"
+                                            class="p-2.5 rounded-xl border text-left transition cursor-pointer"
+                                            :class="cancelRefundForm.refund_method === 'bank' ? 'bg-blue-50 border-[#1D6AE5] text-[#0B1437] ring-1 ring-[#1D6AE5]' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+                                        >
+                                            <div class="font-extrabold">Bank ngoài web</div>
+                                            <div class="text-[10.5px] text-slate-500 mt-0.5">Không cộng ví, tự trừ doanh thu</div>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="cancelRefundForm.refund_method = 'wallet'"
+                                            class="p-2.5 rounded-xl border text-left transition cursor-pointer"
+                                            :class="cancelRefundForm.refund_method === 'wallet' ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-500' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+                                        >
+                                            <div class="font-extrabold">Cộng ví web</div>
+                                            <div class="text-[10.5px] text-slate-500 mt-0.5">Cộng ví khách &amp; trừ doanh thu</div>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            @click="cancelRefundForm.refund_method = 'none'; cancelRefundForm.customer_refund_amount = 0"
+                                            class="p-2.5 rounded-xl border text-left transition cursor-pointer"
+                                            :class="cancelRefundForm.refund_method === 'none' ? 'bg-slate-100 border-slate-500 text-slate-900 ring-1 ring-slate-500' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'"
+                                        >
+                                            <div class="font-extrabold">Không hoàn khách</div>
+                                            <div class="text-[10.5px] text-slate-500 mt-0.5">Chỉ thu hồi vốn đối tác</div>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div v-if="cancelRefundForm.refund_method !== 'none'">
                                     <div class="flex items-center justify-between mb-1">
-                                        <label class="font-bold text-slate-800">Số tiền hoàn vào ví khách hàng (VNĐ)</label>
+                                        <label class="font-bold text-slate-800">
+                                            {{ cancelRefundForm.refund_method === 'bank' ? 'Số tiền bạn bank lại cho khách (VNĐ)' : 'Số tiền cộng vào ví web khách (VNĐ)' }}
+                                        </label>
                                         <div class="flex gap-1.5">
                                             <button type="button" @click="cancelRefundForm.customer_refund_amount = 0" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">0đ</button>
                                             <button type="button" @click="cancelRefundForm.customer_refund_amount = refundPreview.refund_amount" class="px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 font-bold text-[#1D6AE5] cursor-pointer">Bằng tiền gốc</button>
@@ -985,10 +1042,15 @@ function confirmCancelRefund() {
                                         </div>
                                     </div>
                                     <input v-model.number="cancelRefundForm.customer_refund_amount" type="number" min="0" step="1000" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono-num font-bold text-sm" />
+                                    <p v-if="!cancelRefundForm.mark_as_test_order" class="mt-1.5 text-[11px] text-slate-600">
+                                        Hạch toán sau hủy: Doanh thu ròng giữ lại
+                                        <strong class="font-mono-num text-[#0B1437]">{{ formatVnd(Math.max(0, (refundPreview.customer_paid_amount || 0) - Number(cancelRefundForm.customer_refund_amount || 0))) }}</strong>
+                                        · Vốn CloudSunny hoàn về <strong class="font-mono-num text-emerald-700">{{ formatVnd(refundPreview.refund_amount) }}</strong>.
+                                    </p>
                                 </div>
                                 <div>
-                                    <label class="block font-semibold text-slate-700 mb-1">Ghi chú hoàn tiền (nếu cộng ví khách &gt; 0đ)</label>
-                                    <input v-model="cancelRefundForm.refund_note" type="text" placeholder="VD: Hỗ trợ hủy VPS theo yêu cầu khách" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+                                    <label class="block font-semibold text-slate-700 mb-1">Ghi chú hoàn tiền (tùy chọn)</label>
+                                    <input v-model="cancelRefundForm.refund_note" type="text" placeholder="VD: Đã bank VCB cho khách / Khách test không lấy" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
                                 </div>
                             </div>
                         </template>

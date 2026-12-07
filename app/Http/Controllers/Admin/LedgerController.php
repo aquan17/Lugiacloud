@@ -17,20 +17,20 @@ class LedgerController extends Controller
         }
         $search = trim((string) $request->input('search', ''));
 
-        $spendingTypes = ['buy', 'buy_vps', 'buy_proxy', 'buy_server', 'renew', 'upgrade', 'change_ip'];
+        $spendingTypes = Transaction::REVENUE_TYPES;
         $adminTypes = ['admin_add', 'admin_deduct'];
         $bonusTypes = ['topup_bonus', 'affiliate_bonus'];
-        $creditTypes = ['refund', 'affiliate_bonus', 'topup_bonus', 'admin_add'];
+        $creditTypes = ['refund', 'cancel_refund_wallet', 'cancel_refund_bank', 'affiliate_bonus', 'topup_bonus', 'admin_add'];
 
         // 1 truy vấn SQL Aggregate duy nhất cho toàn bộ 5 tab + 4 thẻ KPI
         $agg = Transaction::query()
             ->selectRaw('COUNT(*) as all_cnt')
-            ->selectRaw("SUM(CASE WHEN type IN ('buy','buy_vps','buy_proxy','buy_server','renew','upgrade','change_ip') THEN 1 ELSE 0 END) as spending_cnt")
-            ->selectRaw("SUM(CASE WHEN type = 'refund' OR status = 'refunded' THEN 1 ELSE 0 END) as refund_cnt")
+            ->selectRaw("SUM(CASE WHEN type IN ('buy','buy_vps','buy_proxy','buy_server','renew','renew_proxy','renew_server','upgrade','change_ip') THEN 1 ELSE 0 END) as spending_cnt")
+            ->selectRaw("SUM(CASE WHEN type IN ('refund','cancel_refund_wallet','cancel_refund_bank') OR status = 'refunded' THEN 1 ELSE 0 END) as refund_cnt")
             ->selectRaw("SUM(CASE WHEN type IN ('admin_add','admin_deduct') THEN 1 ELSE 0 END) as admin_cnt")
             ->selectRaw("SUM(CASE WHEN type IN ('topup_bonus','affiliate_bonus') THEN 1 ELSE 0 END) as bonus_cnt")
-            ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('buy','buy_vps','buy_proxy','buy_server','renew','upgrade','change_ip') AND status != 'refunded' THEN ABS(amount) ELSE 0 END), 0) as total_spending")
-            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'refund' THEN ABS(amount) ELSE 0 END), 0) as total_refund")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('buy','buy_vps','buy_proxy','buy_server','renew','renew_proxy','renew_server','upgrade','change_ip') AND status NOT IN ('refunded','excluded') THEN ABS(amount) ELSE 0 END), 0) as total_spending")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('refund','cancel_refund_wallet','cancel_refund_bank') AND status != 'excluded' THEN ABS(amount) ELSE 0 END), 0) as total_refund")
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'admin_add' THEN ABS(amount) ELSE 0 END), 0) as total_admin_add")
             ->selectRaw("COALESCE(SUM(CASE WHEN type = 'admin_deduct' THEN ABS(amount) ELSE 0 END), 0) as total_admin_deduct")
             ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('topup_bonus','affiliate_bonus') THEN ABS(amount) ELSE 0 END), 0) as total_bonus")
@@ -46,7 +46,7 @@ class LedgerController extends Controller
         if ($tab === 'spending') {
             $query->whereIn('type', $spendingTypes);
         } elseif ($tab === 'refund') {
-            $query->where(fn ($q) => $q->where('type', 'refund')->orWhere('status', 'refunded'));
+            $query->where(fn ($q) => $q->whereIn('type', ['refund', 'cancel_refund_wallet', 'cancel_refund_bank'])->orWhere('status', 'refunded'));
         } elseif ($tab === 'admin') {
             $query->whereIn('type', $adminTypes);
         } elseif ($tab === 'bonus') {
@@ -128,6 +128,8 @@ class LedgerController extends Controller
             'upgrade' => 'Nâng cấp VPS',
             'change_ip' => 'Đổi IP VPS',
             'refund' => 'Hoàn tiền',
+            'cancel_refund_wallet' => 'Hoàn hủy VPS (Cộng ví)',
+            'cancel_refund_bank' => 'Hoàn hủy VPS (Bank ngoài)',
             'admin_add' => 'Admin cộng ví',
             'admin_deduct' => 'Admin trừ ví',
             'topup_bonus' => 'Thưởng nạp tiền',

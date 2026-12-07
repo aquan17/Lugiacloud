@@ -205,6 +205,7 @@ Route::post('/webhooks/cloudsunny', [CloudSunnyWebhookController::class, 'handle
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/revenue', [AdminRevenueController::class, 'index'])->name('revenue.index');
     Route::get('/revenue/yearly', [AdminRevenueController::class, 'yearly'])->name('revenue.yearly');
+    Route::post('/revenue/{transaction}/toggle-exclude', [AdminRevenueController::class, 'toggleExclude'])->name('revenue.toggle-exclude');
     Route::delete('/revenue/{transaction}', [AdminRevenueController::class, 'destroy'])->name('revenue.destroy');
 
     // Reseller Pricing & Markup Catalog
