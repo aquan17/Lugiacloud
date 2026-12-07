@@ -7,12 +7,14 @@
     @php
         $seoTitle = $seo['title'] ?? (config('app.name', 'LugiaCloud') . ' — Thuê Cloud VPS SSD & Proxy IPv4 Việt Nam Chất Lượng Cao');
         $seoDescription = $seo['description'] ?? 'LugiaCloud (Lugiacloud.com) vận hành hệ thống Cloud VPS SSD chuyên dụng đặt tại FPT Datacenter TP.HCM, CPU Intel Xeon Gold/Platinum, Anti DDoS và Proxy IPv4 Việt Nam tự động 24/7.';
+        $seoRobots = $seo['robots'] ?? 'index, follow';
         $seoType = $seo['type'] ?? 'website';
         $seoImage = $seo['image'] ?? asset('og-cover.jpg');
         $seoCanonical = $seo['canonical'] ?? url()->current();
     @endphp
     <title inertia>{{ $seoTitle }}</title>
     <meta name="description" content="{{ $seoDescription }}">
+    <meta name="robots" content="{{ $seoRobots }}">
     <link rel="canonical" href="{{ $seoCanonical }}">
     <meta property="og:type" content="{{ $seoType }}">
     <meta property="og:site_name" content="{{ config('app.name', 'LugiaCloud') }}">
@@ -94,11 +96,15 @@
       "url": "https://lugiacloud.com",
       "logo": "{{ asset('logo.png') }}",
       "description": "Nền tảng cung cấp máy chủ ảo Cloud VPS SSD chuyên dụng (FPT TP.HCM) và Proxy IPv4 tự động tại Việt Nam.",
+      "sameAs": [
+        "https://zalo.me/g/bh9hrrcujly5ab2pqmfj"
+      ],
       "contactPoint": {
         "@@type": "ContactPoint",
         "telephone": "+84-862-579-104",
-        "email": "quanpc2004@gmail.com",
+        "email": "support@lugiacloud.com",
         "contactType": "customer service",
+        "availableLanguage": ["Vietnamese"],
         "url": "https://zalo.me/g/bh9hrrcujly5ab2pqmfj"
       }
     }
@@ -121,5 +127,8 @@
         </div>
     </div>
     @inertia
+    @if(!empty($seo['noscript_html']))
+    <noscript>{!! $seo['noscript_html'] !!}</noscript>
+    @endif
 </body>
 </html>

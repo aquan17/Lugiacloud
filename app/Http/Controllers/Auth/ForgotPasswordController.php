@@ -14,6 +14,8 @@ class ForgotPasswordController extends Controller
     {
         return Inertia::render('Auth/ForgotPassword', [
             'status' => session('status'),
+        ])->withViewData([
+            'seo' => app(\App\Services\SeoService::class)->noindex('Khôi phục mật khẩu — LugiaCloud'),
         ]);
     }
 

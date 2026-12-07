@@ -21,6 +21,8 @@ class AuthController extends Controller
 
         return Inertia::render('Auth/Login', [
             'status' => session('status'),
+        ])->withViewData([
+            'seo' => app(\App\Services\SeoService::class)->noindex('Đăng nhập tài khoản — LugiaCloud'),
         ]);
     }
 
@@ -60,6 +62,8 @@ class AuthController extends Controller
 
         return Inertia::render('Auth/Register', [
             'referralCode' => $ref,
+        ])->withViewData([
+            'seo' => app(\App\Services\SeoService::class)->noindex('Đăng ký tài khoản — LugiaCloud'),
         ]);
     }
 

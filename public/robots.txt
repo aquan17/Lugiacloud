@@ -2,8 +2,11 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /dashboard
-Disallow: /vps
-Disallow: /proxy
+Disallow: /vps/
+Disallow: /vps$
+Disallow: /proxy/
+Disallow: /proxy$
+Disallow: /store
 Disallow: /billing
 Disallow: /invoices
 Disallow: /topup
@@ -11,6 +14,7 @@ Disallow: /profile
 Disallow: /notifications
 Disallow: /affiliate
 Disallow: /reseller-api
+Disallow: /vouchers
 Disallow: /api
 
 Sitemap: https://lugiacloud.com/sitemap.xml

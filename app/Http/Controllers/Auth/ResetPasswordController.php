@@ -18,6 +18,8 @@ class ResetPasswordController extends Controller
         return Inertia::render('Auth/ResetPassword', [
             'token' => $token,
             'email' => $request->email,
+        ])->withViewData([
+            'seo' => app(\App\Services\SeoService::class)->noindex('Đặt lại mật khẩu — LugiaCloud'),
         ]);
     }
 

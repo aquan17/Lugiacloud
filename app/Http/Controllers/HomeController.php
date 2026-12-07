@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Services\CloudSunnyPricingService;
 use App\Services\CloudSunnyProxyPricingService;
 use App\Services\FlashSaleService;
+use App\Services\SeoService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -17,7 +18,8 @@ class HomeController extends Controller
     public function index(
         CloudSunnyPricingService $pricing,
         CloudSunnyProxyPricingService $proxyPricing,
-        FlashSaleService $flashSales
+        FlashSaleService $flashSales,
+        SeoService $seo
     ) {
         $user = Auth::user();
         $plans = $pricing->getPublicPlans($user);
@@ -48,12 +50,16 @@ class HomeController extends Controller
             'availablePlanSlugs' => $hasProvider ? array_keys($plans) : [],
             'flashSales' => $flashSales->getPublicDeals($user),
             'huntVouchers' => $flashSales->getHuntableVouchers($user),
+        ])->withViewData([
+            'seo' => $seo->home(array_values($plans), $proxyProducts),
         ]);
     }
 
-    public function support()
+    public function support(SeoService $seo)
     {
-        return Inertia::render('Support/Index');
+        return Inertia::render('Support/Index')->withViewData([
+            'seo' => $seo->support(),
+        ]);
     }
 
     public function notifications()

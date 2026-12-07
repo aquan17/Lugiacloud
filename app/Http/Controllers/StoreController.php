@@ -11,6 +11,7 @@ use App\Services\CloudSunnyApiService;
 use App\Services\CloudSunnyPricingService;
 use App\Services\FlashSaleService;
 use App\Services\PromotionEngine;
+use App\Services\SeoService;
 use App\Services\WalletService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ use RuntimeException;
 
 class StoreController extends Controller
 {
-    public function index(CloudSunnyPricingService $pricing, FlashSaleService $flashSales)
+    public function index(Request $request, CloudSunnyPricingService $pricing, FlashSaleService $flashSales, SeoService $seo)
     {
         $user = Auth::user();
         $plans = $pricing->getPublicPlans($user);
@@ -59,6 +60,8 @@ class StoreController extends Controller
             'isOutOfStock' => $outOfStock,
             'flashSales' => $vpsFlashSales,
             'huntVouchers' => $huntVouchers,
+        ])->withViewData([
+            'seo' => $seo->pricing(array_values($plans), $request->routeIs('store.index')),
         ]);
     }
 

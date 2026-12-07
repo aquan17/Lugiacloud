@@ -67,8 +67,8 @@ class BlogController extends Controller
                 ->all();
         });
 
-        $seoTitle = 'Blog & Hướng dẫn Cloud VPS, Proxy IPv4 — LugiaCloud';
-        $seoDesc = 'Tổng hợp hướng dẫn sử dụng Cloud VPS Windows/Linux, cách cài đặt Proxy IPv4 Việt Nam cho AdsPower/GoLogin/Proxifier và kinh nghiệm tối ưu hạ tầng.';
+        $seo = app(\App\Services\SeoService::class);
+        $hasFilter = $category !== '' || $search !== '' || (int) $request->input('page', 1) > 1;
 
         return Inertia::render('Blog/Index', [
             'featured' => $featured,
@@ -81,12 +81,7 @@ class BlogController extends Controller
                 'search' => $search,
             ],
         ])->withViewData([
-            'seo' => [
-                'title' => $seoTitle,
-                'description' => $seoDesc,
-                'type' => 'website',
-                'canonical' => url('/blog'),
-            ],
+            'seo' => $seo->blogIndex($articles->items(), $featured, $hasFilter),
         ]);
     }
 
@@ -189,11 +184,13 @@ class BlogController extends Controller
             'seo' => [
                 'title' => $metaTitle,
                 'description' => $metaDescription,
+                'robots' => 'index, follow',
                 'type' => 'article',
                 'image' => $ogImage,
                 'canonical' => $canonicalUrl,
                 'published_time' => $publishedIso,
                 'json_ld' => $jsonLd,
+                'noscript_html' => app(\App\Services\SeoService::class)->blogArticleNoscript($article),
             ],
         ]);
     }

@@ -7,6 +7,7 @@ use App\Services\AffiliateService;
 use App\Services\CloudSunnyAccountRouter;
 use App\Services\CloudSunnyApiService;
 use App\Services\CloudSunnyDedicatedPricingService;
+use App\Services\SeoService;
 use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,13 +20,15 @@ use RuntimeException;
 
 class DedicatedServerStoreController extends Controller
 {
-    public function index(CloudSunnyDedicatedPricingService $pricing)
+    public function index(CloudSunnyDedicatedPricingService $pricing, SeoService $seo)
     {
         $user = Auth::user();
         $servers = $pricing->getCatalogServers($user);
 
         return Inertia::render('Servers/StoreIndex', [
             'servers' => $servers,
+        ])->withViewData([
+            'seo' => $seo->dedicatedStore($servers),
         ]);
     }
 

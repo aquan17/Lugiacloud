@@ -50,6 +50,7 @@ Route::get('/sitemap.xml', function () {
         $urls = [
             ['loc' => url('/'), 'lastmod' => $lastmod, 'changefreq' => 'daily', 'priority' => '1.0'],
             ['loc' => url('/pricing'), 'lastmod' => $lastmod, 'changefreq' => 'daily', 'priority' => '0.9'],
+            ['loc' => url('/servers/store'), 'lastmod' => $lastmod, 'changefreq' => 'weekly', 'priority' => '0.85'],
             ['loc' => url('/blog'), 'lastmod' => $lastmod, 'changefreq' => 'daily', 'priority' => '0.9'],
             ['loc' => url('/support'), 'lastmod' => $lastmod, 'changefreq' => 'monthly', 'priority' => '0.6'],
         ];
