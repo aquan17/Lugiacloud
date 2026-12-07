@@ -61,8 +61,13 @@ class SeoOptimizationTest extends TestCase
 
         $blogIndex = $this->get('/blog');
         $blogIndex->assertOk();
+        $blogIndex->assertSee('<meta name="robots" content="index, follow">', false);
         $blogIndex->assertSee('CollectionPage', false);
         $blogIndex->assertSee('huong-dan-dang-nhap-vps', false);
+
+        $blogFiltered = $this->get('/blog?search=vps');
+        $blogFiltered->assertOk();
+        $blogFiltered->assertSee('<meta name="robots" content="noindex, follow">', false);
 
         $blogShow = $this->get('/blog/' . $article->slug);
         $blogShow->assertOk();

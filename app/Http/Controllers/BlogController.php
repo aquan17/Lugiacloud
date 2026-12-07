@@ -68,7 +68,7 @@ class BlogController extends Controller
         });
 
         $seo = app(\App\Services\SeoService::class);
-        $hasFilter = $category !== '' || $search !== '' || (int) $request->input('page', 1) > 1;
+        $hasFilter = ($category !== '' && $category !== 'all') || $search !== '' || (int) $request->input('page', 1) > 1;
 
         return Inertia::render('Blog/Index', [
             'featured' => $featured,
