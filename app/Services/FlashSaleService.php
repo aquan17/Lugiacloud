@@ -355,6 +355,8 @@ class FlashSaleService
                         'max_discount_amount' => $c->max_discount_amount ? (int) $c->max_discount_amount : null,
                         'min_order_amount' => (int) $c->min_order_amount,
                         'applies_to' => $c->applies_to,
+                        'apply_on_renew' => (bool) $c->apply_on_renew,
+                        'renew_only' => (bool) ($c->renew_only ?? false),
                         'claim_limit' => $limit,
                         'claimed_count' => $claimed,
                         'remaining_claims' => $remaining,
@@ -384,7 +386,7 @@ class FlashSaleService
     /**
      * Danh sách Voucher user đã săn thành công và còn hiệu lực (để bấm chọn 1-click ở trang Mua VPS / Proxy).
      */
-    public function getUserClaimedVouchers(?User $user, string $serviceType = 'all'): array
+    public function getUserClaimedVouchers(?User $user, string $serviceType = 'all', bool $isRenew = false): array
     {
         if (!$user || !$this->hasUserVouchersTable()) {
             return [];
@@ -398,7 +400,7 @@ class FlashSaleService
             ->whereNull('used_at')
             ->orderByDesc('claimed_at')
             ->get()
-            ->filter(function (UserVoucher $uv) use ($now, $serviceType, $user, &$hasOrderedBefore) {
+            ->filter(function (UserVoucher $uv) use ($now, $serviceType, $isRenew, $user, &$hasOrderedBefore) {
                 $c = $uv->coupon;
                 if (!$c || !$c->is_active) {
                     return false;
@@ -416,6 +418,12 @@ class FlashSaleService
                     return false;
                 }
                 if ($serviceType !== 'all' && $c->applies_to !== 'all' && $c->applies_to !== $serviceType) {
+                    return false;
+                }
+                if ($isRenew && empty($c->apply_on_renew)) {
+                    return false;
+                }
+                if (!$isRenew && !empty($c->renew_only)) {
                     return false;
                 }
                 if (!empty($c->first_order_only)) {

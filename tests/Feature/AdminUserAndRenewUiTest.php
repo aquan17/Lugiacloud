@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Constants\UserRole;
+use App\Models\Coupon;
 use App\Models\User;
 use App\Models\UserVoucher;
 use App\Models\VpsInstance;
+use App\Services\FlashSaleService;
 use App\Services\PromotionEngine;
 use App\Services\WelcomeOfferService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -147,5 +149,52 @@ class AdminUserAndRenewUiTest extends TestCase
                     ->etc()
                 )
             );
+    }
+
+    public function test_renew_only_coupon_blocks_new_orders_and_allows_renewals(): void
+    {
+        $admin = $this->createAdmin();
+        $member = User::factory()->create(['email_verified_at' => now()]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.promotions.coupons.store'), [
+                'code' => 'RENEWONLY8',
+                'description' => 'Chỉ gia hạn giảm 8%',
+                'discount_type' => 'percent',
+                'discount_value' => 8,
+                'max_discount_amount' => 150000,
+                'min_order_amount' => 50000,
+                'applies_to' => 'all',
+                'apply_on_renew' => false,
+                'renew_only' => true,
+                'protect_cost_floor' => true,
+                'max_uses' => 30,
+                'max_uses_per_user' => 1,
+                'is_huntable' => true,
+                'is_active' => true,
+            ])
+            ->assertRedirect();
+
+        $coupon = Coupon::where('code', 'RENEWONLY8')->firstOrFail();
+        $this->assertTrue($coupon->renew_only);
+        $this->assertTrue($coupon->apply_on_renew);
+
+        UserVoucher::create([
+            'user_id' => $member->id,
+            'coupon_id' => $coupon->id,
+            'claimed_at' => now(),
+        ]);
+
+        $promo = app(PromotionEngine::class);
+        $newOrderCheck = $promo->validateCoupon('RENEWONLY8', $member, 120000, 'vps', false, 1);
+        $this->assertFalse($newOrderCheck['valid']);
+        $this->assertStringContainsString('chỉ áp dụng cho đơn gia hạn', $newOrderCheck['message']);
+
+        $renewCheck = $promo->validateCoupon('RENEWONLY8', $member, 120000, 'vps', true, 1);
+        $this->assertTrue($renewCheck['valid']);
+
+        $flash = app(FlashSaleService::class);
+        $this->assertCount(0, $flash->getUserClaimedVouchers($member, 'vps', false));
+        $this->assertCount(1, $flash->getUserClaimedVouchers($member, 'vps', true));
     }
 }

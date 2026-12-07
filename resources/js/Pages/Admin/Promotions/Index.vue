@@ -145,6 +145,7 @@ const couponForm = useForm({
     min_order_amount: 100000,
     applies_to: 'all',
     apply_on_renew: false,
+    renew_only: false,
     protect_cost_floor: true,
     max_uses: 200 as number | null,
     max_uses_per_user: 2,
@@ -485,6 +486,7 @@ function openCreateCoupon() {
     couponForm.min_order_amount = 100000;
     couponForm.applies_to = 'all';
     couponForm.apply_on_renew = false;
+    couponForm.renew_only = false;
     couponForm.protect_cost_floor = true;
     couponForm.max_uses = 200;
     couponForm.max_uses_per_user = 2;
@@ -506,6 +508,7 @@ function openEditCoupon(cp: any) {
     couponForm.min_order_amount = Number(cp.min_order_amount ?? 0);
     couponForm.applies_to = cp.applies_to || 'all';
     couponForm.apply_on_renew = Boolean(cp.apply_on_renew);
+    couponForm.renew_only = Boolean(cp.renew_only);
     couponForm.protect_cost_floor = Boolean(cp.protect_cost_floor);
     couponForm.max_uses = cp.max_uses ? Number(cp.max_uses) : null;
     couponForm.max_uses_per_user = Number(cp.max_uses_per_user ?? 1);
@@ -1344,6 +1347,18 @@ function saveFlashSale() {
                                             <Ticket class="w-3 h-3" />
                                             Kho Săn
                                         </span>
+                                        <span
+                                            v-if="cp.renew_only"
+                                            class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold"
+                                        >
+                                            Chỉ gia hạn
+                                        </span>
+                                        <span
+                                            v-else-if="cp.apply_on_renew"
+                                            class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold"
+                                        >
+                                            Mua mới &amp; Gia hạn
+                                        </span>
                                     </div>
                                     <div v-if="cp.description" class="text-[11px] text-slate-500 mt-0.5 break-words">{{ cp.description }}</div>
                                 </div>
@@ -1436,6 +1451,18 @@ function saveFlashSale() {
                                         >
                                             <Ticket class="w-3 h-3" />
                                             Kho Săn Voucher
+                                        </span>
+                                        <span
+                                            v-if="cp.renew_only"
+                                            class="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10.5px] font-bold"
+                                        >
+                                            Chỉ gia hạn
+                                        </span>
+                                        <span
+                                            v-else-if="cp.apply_on_renew"
+                                            class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10.5px] font-bold"
+                                        >
+                                            Mua mới &amp; Gia hạn
                                         </span>
                                     </div>
                                     <div class="text-xs text-slate-600 font-medium mt-0.5">{{ cp.description }}</div>
@@ -2044,19 +2071,41 @@ function saveFlashSale() {
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap gap-4 pt-1">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input v-model="couponForm.protect_cost_floor" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />
-                                <span>Bảo vệ sàn giá vốn</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input v-model="couponForm.apply_on_renew" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />
-                                <span>Cho phép dùng khi Gia hạn</span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input v-model="couponForm.is_active" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />
-                                <span>Đang hoạt động</span>
-                            </label>
+                        <div class="space-y-2 pt-1">
+                            <div class="flex flex-wrap gap-4">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input v-model="couponForm.protect_cost_floor" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />
+                                    <span>Bảo vệ sàn giá vốn</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input
+                                        v-model="couponForm.apply_on_renew"
+                                        type="checkbox"
+                                        @change="!couponForm.apply_on_renew && (couponForm.renew_only = false)"
+                                        class="rounded border-slate-300 text-[#1D6AE5]"
+                                    />
+                                    <span>Cho phép dùng khi Gia hạn</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer font-semibold text-amber-900">
+                                    <input
+                                        v-model="couponForm.renew_only"
+                                        type="checkbox"
+                                        @change="couponForm.renew_only && (couponForm.apply_on_renew = true)"
+                                        class="rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                                    />
+                                    <span>Chỉ áp dụng cho Gia hạn</span>
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input v-model="couponForm.is_active" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />
+                                    <span>Đang hoạt động</span>
+                                </label>
+                            </div>
+                            <div class="text-[11px] text-slate-600">
+                                Phạm vi đơn:
+                                <strong v-if="couponForm.renew_only" class="text-amber-800">Chỉ áp dụng đơn Gia hạn (chặn mua mới)</strong>
+                                <strong v-else-if="couponForm.apply_on_renew" class="text-emerald-800">Áp dụng cả Mua mới &amp; Gia hạn</strong>
+                                <strong v-else class="text-slate-800">Chỉ áp dụng đơn Mua mới</strong>
+                            </div>
                         </div>
 
                         <div

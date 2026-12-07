@@ -101,6 +101,7 @@ class PromotionController extends Controller
                 'min_order_amount' => (int) $cp->min_order_amount,
                 'applies_to' => $cp->applies_to,
                 'apply_on_renew' => (bool) $cp->apply_on_renew,
+                'renew_only' => (bool) ($cp->renew_only ?? false),
                 'protect_cost_floor' => (bool) $cp->protect_cost_floor,
                 'max_uses' => $cp->max_uses,
                 'used_count' => (int) $cp->used_count,
@@ -339,6 +340,10 @@ class PromotionController extends Controller
     {
         $data = $this->validateCoupon($request);
         $data['code'] = strtoupper(trim($data['code']));
+        $data['renew_only'] = !empty($data['renew_only']);
+        if ($data['renew_only']) {
+            $data['apply_on_renew'] = true;
+        }
         Coupon::create($data);
         $engine->flushCache();
         $flashSales->flushCache();
@@ -350,6 +355,10 @@ class PromotionController extends Controller
     {
         $data = $this->validateCoupon($request, $coupon->id);
         $data['code'] = strtoupper(trim($data['code']));
+        $data['renew_only'] = !empty($data['renew_only']);
+        if ($data['renew_only']) {
+            $data['apply_on_renew'] = true;
+        }
         $coupon->update($data);
         $engine->flushCache();
         $flashSales->flushCache();
@@ -515,6 +524,7 @@ class PromotionController extends Controller
             'min_order_amount' => 'required|integer|min:0',
             'applies_to' => 'required|in:all,vps,proxy',
             'apply_on_renew' => 'required|boolean',
+            'renew_only' => 'sometimes|boolean',
             'protect_cost_floor' => 'required|boolean',
             'max_uses' => 'nullable|integer|min:1',
             'max_uses_per_user' => 'required|integer|min:1|max:100',

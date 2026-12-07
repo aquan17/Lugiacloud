@@ -463,6 +463,10 @@ class PromotionEngine
             return ['valid' => false, 'message' => 'Mã giảm giá này chỉ áp dụng cho đơn mua mới.', 'discount_amount' => 0, 'model' => null];
         }
 
+        if (!$isRenew && !empty($coupon->renew_only)) {
+            return ['valid' => false, 'message' => 'Mã giảm giá này chỉ áp dụng cho đơn gia hạn dịch vụ.', 'discount_amount' => 0, 'model' => null];
+        }
+
         if (!empty($coupon->max_months) && $months > (int) $coupon->max_months) {
             return ['valid' => false, 'message' => "Mã ưu đãi này chỉ áp dụng cho chu kỳ tối đa {$coupon->max_months} tháng.", 'discount_amount' => 0, 'model' => null];
         }
