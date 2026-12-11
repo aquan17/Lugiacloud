@@ -151,6 +151,54 @@ class AdminUserAndRenewUiTest extends TestCase
             );
     }
 
+    public function test_campaign_can_exclude_users_with_personal_discount(): void
+    {
+        \App\Models\PromotionCampaign::create([
+            'name' => 'Sale 12.12',
+            'slug' => 'sale-12-12',
+            'event_tag' => 'seasonal',
+            'badge_text' => '12.12 -15%',
+            'is_active' => true,
+            'priority' => 10,
+            'discount_type' => 'percent',
+            'discount_value' => 15,
+            'max_discount_amount' => 300000,
+            'target_scope' => 'all',
+            'min_months' => 1,
+            'apply_on_renew' => true,
+            'stack_with_user_discount' => false,
+            'exclude_discounted_users' => true,
+            'protect_cost_floor' => false,
+            'topup_bonus_percent' => 0,
+        ]);
+        $engine = app(PromotionEngine::class);
+        $engine->flushCache();
+
+        $normal = User::factory()->create(['discount_percent' => 0, 'proxy_discount_percent' => 0]);
+        $agent = User::factory()->create(['discount_percent' => 10, 'proxy_discount_percent' => 0]);
+
+        $base = [
+            'service_type' => 'vps',
+            'plan_slug' => 'lg-4',
+            'list_price' => 120000,
+            'provider_cost' => 81000,
+            'months' => 1,
+            'protect_cost_floor' => false,
+        ];
+
+        $q1 = $engine->quoteOrder($base + ['user' => $normal]);
+        $this->assertSame(102000, $q1['final_price']);
+        $this->assertNotNull($q1['campaign']);
+
+        $q2 = $engine->quoteOrder($base + ['user' => $agent]);
+        $this->assertNull($q2['campaign']);
+        $this->assertSame(108000, $q2['final_price']); // chỉ hưởng 10% chiết khấu riêng
+
+        // Proxy: user có VPS discount nhưng proxy_discount_percent = 0 vẫn được hưởng sự kiện
+        $q3 = $engine->quoteOrder(array_merge($base, ['service_type' => 'proxy', 'user' => $agent]));
+        $this->assertNotNull($q3['campaign']);
+    }
+
     public function test_renew_only_coupon_blocks_new_orders_and_allows_renewals(): void
     {
         $admin = $this->createAdmin();

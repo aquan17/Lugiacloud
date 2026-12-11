@@ -53,6 +53,7 @@ class PromotionController extends Controller
                 'apply_on_renew' => (bool) $c->apply_on_renew,
                 'apply_on_upgrade' => (bool) ($c->apply_on_upgrade ?? false),
                 'stack_with_user_discount' => (bool) $c->stack_with_user_discount,
+                'exclude_discounted_users' => (bool) ($c->exclude_discounted_users ?? false),
                 'protect_cost_floor' => (bool) $c->protect_cost_floor,
                 'topup_bonus_percent' => (float) $c->topup_bonus_percent,
                 'banners_count' => $c->banners_count,
@@ -484,6 +485,7 @@ class PromotionController extends Controller
             'apply_on_renew' => 'required|boolean',
             'apply_on_upgrade' => 'sometimes|boolean',
             'stack_with_user_discount' => 'required|boolean',
+            'exclude_discounted_users' => 'sometimes|boolean',
             'protect_cost_floor' => 'required|boolean',
             'topup_bonus_percent' => 'required|numeric|min:0|max:100',
         ]);

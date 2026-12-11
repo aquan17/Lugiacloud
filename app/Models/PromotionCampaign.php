@@ -30,6 +30,7 @@ class PromotionCampaign extends Model
         'apply_on_renew',
         'apply_on_upgrade',
         'stack_with_user_discount',
+        'exclude_discounted_users',
         'protect_cost_floor',
         'topup_bonus_percent',
     ];
@@ -49,6 +50,7 @@ class PromotionCampaign extends Model
         'apply_on_renew' => 'boolean',
         'apply_on_upgrade' => 'boolean',
         'stack_with_user_discount' => 'boolean',
+        'exclude_discounted_users' => 'boolean',
         'protect_cost_floor' => 'boolean',
         'topup_bonus_percent' => 'float',
     ];

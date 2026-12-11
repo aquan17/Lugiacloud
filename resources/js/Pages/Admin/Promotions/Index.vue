@@ -111,6 +111,7 @@ const campaignForm = useForm({
     apply_on_renew: false,
     apply_on_upgrade: false,
     stack_with_user_discount: false,
+    exclude_discounted_users: false,
     protect_cost_floor: true,
     topup_bonus_percent: 0,
 });
@@ -372,6 +373,7 @@ function openCreateCampaign() {
     campaignForm.apply_on_renew = false;
     campaignForm.apply_on_upgrade = false;
     campaignForm.stack_with_user_discount = false;
+    campaignForm.exclude_discounted_users = false;
     campaignForm.protect_cost_floor = true;
     campaignForm.topup_bonus_percent = 0;
     showCampaignModal.value = true;
@@ -398,6 +400,7 @@ function openEditCampaign(c: any) {
     campaignForm.apply_on_renew = Boolean(c.apply_on_renew);
     campaignForm.apply_on_upgrade = Boolean(c.apply_on_upgrade);
     campaignForm.stack_with_user_discount = Boolean(c.stack_with_user_discount);
+    campaignForm.exclude_discounted_users = Boolean(c.exclude_discounted_users);
     campaignForm.protect_cost_floor = Boolean(c.protect_cost_floor);
     campaignForm.topup_bonus_percent = Number(c.topup_bonus_percent ?? 0);
     showCampaignModal.value = true;
@@ -1631,6 +1634,10 @@ function saveFlashSale() {
                             <label class="flex items-center gap-2 cursor-pointer">
                                 <input v-model="campaignForm.stack_with_user_discount" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />
                                 <span>Cộng dồn với chiết khấu VIP cá nhân</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer font-semibold text-rose-800">
+                                <input v-model="campaignForm.exclude_discounted_users" type="checkbox" class="rounded border-rose-300 text-rose-600 focus:ring-rose-500" />
+                                <span>Không áp dụng cho khách đã có chiết khấu riêng (Đại lý / VIP)</span>
                             </label>
                             <label class="flex items-center gap-2 cursor-pointer">
                                 <input v-model="campaignForm.send_launch_email" type="checkbox" class="rounded border-slate-300 text-[#1D6AE5]" />

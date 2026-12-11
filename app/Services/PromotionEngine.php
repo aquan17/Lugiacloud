@@ -69,6 +69,7 @@ class PromotionEngine
                 'apply_on_renew' => (bool) $c->apply_on_renew,
                 'apply_on_upgrade' => (bool) ($c->apply_on_upgrade ?? false),
                 'stack_with_user_discount' => (bool) $c->stack_with_user_discount,
+                'exclude_discounted_users' => (bool) ($c->exclude_discounted_users ?? false),
                 'protect_cost_floor' => (bool) $c->protect_cost_floor,
                 'topup_bonus_percent' => (float) $c->topup_bonus_percent,
             ];
@@ -118,7 +119,8 @@ class PromotionEngine
         int $baseRetailPrice,
         int $months = 1,
         bool $isRenew = false,
-        bool $isUpgrade = false
+        bool $isUpgrade = false,
+        int $userDiscountPercent = 0
     ): ?array {
         $state = $this->getActiveState();
         $best = null;
@@ -126,6 +128,10 @@ class PromotionEngine
 
         foreach ($state['campaigns'] as $campaign) {
             if ($campaign['discount_type'] === 'none' || $campaign['discount_value'] <= 0) {
+                continue;
+            }
+            // Sự kiện loại trừ khách đã có chiết khấu riêng (Đại lý / VIP set discount_percent > 0)
+            if ($userDiscountPercent > 0 && !empty($campaign['exclude_discounted_users'])) {
                 continue;
             }
             if ($isUpgrade) {
@@ -291,7 +297,7 @@ class PromotionEngine
             : 0;
 
         // 2. Active seasonal campaign discount
-        $campaign = $this->bestCampaignForItem($serviceType, $planSlug, $listPrice, $months, $isRenew, $isUpgrade);
+        $campaign = $this->bestCampaignForItem($serviceType, $planSlug, $listPrice, $months, $isRenew, $isUpgrade, $userDiscountPercent);
         $campaignDiscountAmount = $campaign ? (int) $campaign['computed_discount'] : 0;
 
         if ($campaign && !empty($campaign['stack_with_user_discount'])) {
